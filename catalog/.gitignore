@@ -1,0 +1,7 @@
+__pycache__/
+data/.import.lock
+data/cache/
+data/*.tmp
+data/*.sqlite3-journal
+data/*.sqlite3-wal
+data/*.sqlite3-shm

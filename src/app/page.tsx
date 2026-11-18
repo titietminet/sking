@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import Link from "next/link";
 
 type Profile = { level: string; terrain: string; height: string; weight: string; boot: string; budget: string };
 type Setup = { name: string; category: string; width: string; length: string; binding: string; note: string; price: number; color: string };
@@ -61,6 +62,7 @@ export default function Home() {
       <a className="wordmark" href="#home" onClick={(event) => { event.preventDefault(); setEntered(false); }}>sking.</a>
       <span className="top-note">LE BON MATÉRIEL. VOTRE TERRAIN.</span>
       <nav className="top-links" aria-label="Navigation principale">
+        <Link href="/catalogue">Le catalogue</Link>
         <a href="#approche">Notre approche</a>
         <a href="#conseils">Conseils &amp; sécurité <span aria-hidden="true">↗</span></a>
       </nav>
@@ -71,6 +73,7 @@ export default function Home() {
         <div className="eyebrow">LE MATCH PARFAIT, PAS LE HASARD.</div>
         <h1>À chaque skieur,<br />son bon duo.</h1>
         <p className="hero-intro">Des skis et des fixations choisis pour votre gabarit,<br className="desktop-break" /> votre terrain et votre façon de skier.</p>
+        <Link className="catalogue-home-entry" href="/catalogue">Explorer les skis et fixations <span aria-hidden="true">↗</span></Link>
         <div className="hero-manifesto">
           <span className="eyebrow">LA MONTAGNE VOUS ATTEND.</span>
           <p>Moins d’hésitation.<br />Plus de sensations.</p>

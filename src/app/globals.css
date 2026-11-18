@@ -63,6 +63,7 @@ a { color: inherit; }
 .eyebrow { color: var(--snow); font-size: 11px; font-weight: 600; letter-spacing: 1.35px; line-height: 1.5; }
 .hero h1 { margin: 25px 0 22px; color: var(--white); font-size: clamp(47px, 4.72vw, 68px); font-weight: 600; line-height: 1.09; letter-spacing: -.045em; }
 .hero-intro { max-width: 590px; margin: 0; color: #e1e5e8; font-size: 17px; line-height: 1.65; }
+.catalogue-home-entry { display: inline-flex; align-items: center; gap: 16px; margin-top: 22px; padding-bottom: 7px; border-bottom: 1px solid #89969b; color: #fff; text-decoration: none; font-size: 13px; }
 .hero-manifesto { margin-top: 100px; }
 .hero-manifesto > p { margin: 13px 0 14px; color: var(--white); font-size: 25px; line-height: 1.35; letter-spacing: -.025em; }
 .terrain-note { color: var(--snow); font-size: 10px; font-weight: 500; letter-spacing: 1px; }

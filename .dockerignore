@@ -1,0 +1,9 @@
+.git
+.next
+node_modules
+.env*
+npm-debug.log*
+catalog/data/cache
+catalog/data/*.sqlite3*
+catalog/data/.import.lock
+catalog/__pycache__
