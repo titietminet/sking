@@ -3,8 +3,14 @@ services:
     build:
       context: .
     restart: unless-stopped
+    environment:
+      RECOMMENDER_API_URL: http://recommender:8000
+    depends_on:
+      recommender:
+        condition: service_healthy
     networks:
       - proxy
+      - application
     labels:
       traefik.enable: "true"
       traefik.docker.network: proxy
@@ -14,6 +20,18 @@ services:
       traefik.http.routers.sking.service: sking
       traefik.http.services.sking.loadbalancer.server.port: "3000"
 
+  recommender:
+    build:
+      context: .
+      dockerfile: service/Dockerfile
+    restart: unless-stopped
+    networks:
+      - application
+    labels:
+      traefik.enable: "false"
+
 networks:
+  application:
+    internal: true
   proxy:
     external: true

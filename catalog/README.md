@@ -1,8 +1,13 @@
 # Catalogue local de skis et fixations
 
-La base SQLite `data/catalog.sqlite3` contient les références fabricant réellement
-collectées. `data/catalog.json` fournit les mêmes produits avec leurs variantes et
-caractéristiques pour faciliter leur exploitation dans une application.
+La base SQLite `data/catalog.sqlite3` conserve les références fabricant collectées
+et leur provenance. Le catalogue de recherche et la vue SQL `sale_catalog`
+retiennent uniquement les références avec une offre de vente en EUR, marché FR
+ou EU, explicitement en stock et observée depuis moins de sept jours. Un ancien
+millésime encore disponible reste éligible. Une fiche présente sur un site, un
+tarif conseillé ou un stock inconnu ne prouvent pas qu'un produit est achetable.
+Les autres références restent archivées pour la traçabilité, hors recherche et
+hors sélection du moteur. Le stock n'est pas garanti entre deux observations.
 
 L'importeur utilise Python 3.10 ou plus récent et sa bibliothèque standard.
 Il couvre les catalogues publics accessibles de Rossignol, Dynastar, LOOK, K2,
@@ -22,6 +27,7 @@ les catalogues et produire l'export JSON.
 
 ```bash
 python3 catalog/import_catalog.py
+python3 catalog/enrich_catalog.py --french
 ```
 
 Les pages téléchargées sont conservées dans `data/cache/` pour permettre la
@@ -29,6 +35,7 @@ reprise et la vérification des extractions. La commande suivante les actualise.
 
 ```bash
 python3 catalog/import_catalog.py --refresh
+python3 catalog/enrich_catalog.py --french --refresh
 ```
 
 Pour relire les pages déjà téléchargées sans accès réseau, utiliser l'option
@@ -36,6 +43,7 @@ suivante. Les pages absentes du cache apparaissent dans le journal d'import.
 
 ```bash
 python3 catalog/import_catalog.py --cached-only
+python3 catalog/enrich_catalog.py
 ```
 
 Un import ciblé ou un essai limité se lance ainsi.
@@ -69,9 +77,31 @@ python3 catalog/import_catalog.py --sources marker --limit 2
   `products.source_url` pointe vers la fiche du produit. Les sources effectivement
   récupérées se retrouvent dans `observations.source_url` et dans
   `retrieved_source_urls` de l'export JSON.
-- Les prix et stocks, les réglages de déclenchement et les compatibilités
-  calculées restent à implémenter. Les données de compatibilité publiées sont
-  conservées comme caractéristiques lorsqu'elles sont disponibles.
+- `product_seasons` associe les saisons normalisées (`2025/2026`) aux produits,
+  avec URL, texte justificatif et date. Les sources sont les champs fabricant,
+  titres, noms des références régionales et métadonnées `item_category5` liées
+  à la référence exacte. Les suggestions d'autres produits sur la page sont
+  ignorées. Un millésime `2026` désigne l'hiver `2025/2026`. Les saisons réellement
+  publiées peuvent différer entre marchés ou entre reconductions d'une référence.
+  Elles sont toutes conservées. `products.season` contient la plus récente
+  trouvée pour cette référence. Une saison inconnue reste vide.
+- `offers` stocke les prix en centimes entiers, devise, marché, vendeur, URL,
+  stock, date d'observation et clé de variante. Les prix ne sont ni estimés ni
+  convertis depuis une autre devise. `price_kind=list` distingue les tarifs
+  conseillés des offres de vente. La recherche affiche le prix minimum des
+  seules offres disponibles en EUR, avec filtre de budget et tri par prix.
+  Les pages françaises de Rossignol et Dynastar complètent les pages US/GB.
+  Les pages MDV publient aussi des offres européennes en données structurées.
+  Une offre portant sur un SKU sélectionné ne s'applique pas aux autres tailles.
+- `recommendation_profiles` expose les longueurs, patins, rayons, freins, plages
+  DIN et longueurs de semelle lorsqu'ils sont publiés, avec preuves par champ.
+  Pratiques, niveaux, systèmes de montage, fixations incluses et compatibilités
+  de semelles sont conservés avec les libellés fabricant. `missing_json` rend
+  explicites les informations à compléter. Les valeurs inconnues restent nulles
+  ou absentes, jamais compatibles par défaut.
+- `enrichment_errors` indique les fiches inaccessibles. Les refus HTTP ne sont
+  pas assimilés à un arrêt de commercialisation. Les prix/stock déjà observés
+  expirent après sept jours s'ils ne peuvent pas être actualisés.
 
 La couverture correspond aux pages récupérables des catalogues consultés.
 Les modèles manquants, marques supplémentaires et anciennes collections
@@ -79,13 +109,37 @@ nécessitent d'autres sources ou flux fabricants. Lors de la collecte du 18 nove
 2026, les accès publics essayés pour Atomic, Head, Black Crows, Armada et Faction
 ont renvoyé HTTP 429. Certaines pages Salomon ont renvoyé HTTP 403. Ces accès
 limitent la couverture initiale et pourront être réessayés ultérieurement.
-La base n'est pas encore reliée
-au moteur de recommandation du prototype.
+Le catalogue reste partiel. En particulier, les références Salomon accessibles
+uniquement par listing et les fiches LOOK sans offre marchand ne permettent pas
+de prouver prix de vente et disponibilité en EUR. Elles restent archivées.
+
+## Préparer les recommandations
+
+`catalog/recommendation_data.py` fournit `load_candidates(database)` pour lire
+les variantes réellement achetables avec leur meilleur prix EUR et les champs
+techniques disponibles. Le lecteur exige que l'offre vise la variante exacte,
+exclut les offres périmées et n'attribue jamais le stock d'une longueur à une
+autre. Il retourne aussi les champs manquants et `requires_pair_validation`.
+Le modèle LightGBM du prototype utilise encore ses cinq exemples. Cette
+préparation de la base ne modifie pas son entraînement ni son classement.
+
+Avant de recommander un ensemble, il faudra valider le montage (ski nu, plaque,
+rail ou système propriétaire), le contenu du pack pour éviter de compter deux
+fois une fixation, les normes et inserts des chaussures, la plage de semelle,
+la largeur de frein acceptée par le fabricant et les critères de déclenchement.
+La plage DIN publiée n'est pas un réglage individuel. Aucun couple ski–fixation
+n'est déclaré validé automatiquement par cet enrichissement.
+
+```bash
+python3 -m unittest discover -s catalog -p 'test_*.py' -v
+```
 
 ## Consulter la base
 
-La vue `/catalogue` de l'application permet de rechercher les références, de
-filtrer par équipement, marque et saison, et de consulter les fiches produit.
+La vue `/catalogue` permet de rechercher les références disponibles, de filtrer
+par équipement, marque, saison et prix maximum, puis de consulter les prix et
+leurs dates par variante. Le filtre « Saison non publiée » expose explicitement
+les éventuelles données manquantes.
 Elle utilise `data/catalog.json` côté serveur. Après une actualisation du
 catalogue, reconstruire l'application depuis la racine du projet pour mettre
 la version en ligne à jour.
@@ -94,10 +148,20 @@ la version en ligne à jour.
 docker compose up -d --build --wait
 ```
 
+Le Compose versionné à la racine du dépôt lance aussi le service Python du
+prototype sur un réseau interne, sans port public. Son image entraîne le modèle
+synthétique existant pendant la construction. Cette opération garantit le
+fonctionnement du prototype ; elle ne valide pas la qualité de ses conseils.
+Le frontend attend que ce service soit sain avant de démarrer.
+
 Ouvrir `data/catalog.sqlite3` dans un client SQLite, puis exécuter ces requêtes.
 
 ```sql
 SELECT * FROM catalog_coverage;
+SELECT brand, kind, COUNT(*) FROM sale_catalog GROUP BY brand, kind;
+SELECT p.name, o.variant_key, o.price_minor / 100.0 AS price, o.currency,
+       o.availability, o.checked_at, o.source_url
+FROM offers o JOIN products p ON p.id=o.product_id;
 
 SELECT p.brand, p.name, p.manufacturer_ref, s.label, s.value
 FROM products p

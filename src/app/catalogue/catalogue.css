@@ -23,7 +23,11 @@
 .catalogue-filters input { font-size: 16px; }
 .catalogue-search-button { min-height: 46px; padding: 12px 24px; display: inline-flex; gap: 30px; justify-content: space-between; align-items: center; background: #203c32; border: 1px solid #203c32; color: white; font-size: 13px; border-radius: 4px; cursor: pointer; }
 .catalogue-search-button:hover, .catalogue-primary-link:hover { background: #345b4b; }
-.catalogue-filter-row { margin-top: 20px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.catalogue-filter-row { margin-top: 20px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
+.catalogue-price { font-size: 18px; font-weight: 600; color: #254e3b; }
+.catalogue-offers { padding-left: 18px; overflow-wrap: anywhere; }
+.catalogue-offers li { margin-bottom: 14px; }
+.catalogue-offers small { display: block; margin-top: 4px; color: #627067; }
 .catalogue-filter-actions { margin-top: 17px; display: flex; justify-content: space-between; gap: 14px; color: #6c766f; font-size: 11px; line-height: 1.5; }
 .catalogue-filter-actions a { color: #874b33; }
 .catalogue-results-heading { margin: 32px 0 20px; display: flex; justify-content: space-between; align-items: baseline; gap: 20px; }

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { externalUrl, getProducts, kindLabel, productSeasons, translatedLabel, visibleSpecifications } from "@/lib/catalog";
+import { availableOffers, externalUrl, getProducts, kindLabel, priceLabel, productSeasons, translatedLabel, visibleSpecifications } from "@/lib/catalog";
 import ProductImage from "../product-image";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +20,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pa
   const rawBack = typeof query.retour === "string" ? query.retour.slice(0, 1500) : "";
   const back = rawBack ? `/catalogue?${new URLSearchParams(rawBack)}` : "/catalogue";
   const seasons = productSeasons(product);
+  const offers = availableOffers(product);
   const specifications = visibleSpecifications(product);
   const sourceUrls = [...new Set(product.retrieved_source_urls)].filter((url) => externalUrl(url));
   const primarySource = externalUrl(product.source_kind === "catalogue_listing" ? sourceUrls[0] : product.source_url);
@@ -32,7 +33,8 @@ export default async function ProductPage({ params, searchParams }: { params: Pa
       <section className="catalogue-product-heading">
         <p className="catalogue-eyebrow">{product.brand} <span>· {kindLabel(product.kind)}</span></p>
         <h1>{product.name}</h1>
-        <dl className="catalogue-product-identity"><div><dt>Référence fabricant</dt><dd>{product.manufacturer_ref}</dd></div>{seasons.length > 0 && <div><dt>Saison fabricant</dt><dd>{seasons.join(" · ")}</dd></div>}</dl>
+        <p className="catalogue-price">À partir de {priceLabel(product)}</p>
+        <dl className="catalogue-product-identity"><div><dt>Référence fabricant</dt><dd>{product.manufacturer_ref}</dd></div><div><dt>Saison fabricant</dt><dd>{seasons.length ? seasons.join(" · ") : "Non publiée par le fabricant"}</dd></div></dl>
         {product.source_kind === "catalogue_listing" && <div className="catalogue-data-note"><strong>Fiche à enrichir</strong><p>Cette référence est identifiée dans le catalogue du fabricant. Ses caractéristiques détaillées restent à compléter.</p></div>}
         {primarySource && <a href={primarySource} target="_blank" rel="noopener noreferrer" className="catalogue-primary-link">{product.source_kind === "catalogue_listing" ? "Voir le catalogue fabricant" : "Consulter la fiche fabricant"} <span aria-hidden="true">↗</span></a>}
         <p className="catalogue-date">Source consultée le {collected}.</p>
@@ -45,6 +47,12 @@ export default async function ProductPage({ params, searchParams }: { params: Pa
         {specifications.some((spec) => spec.values.some((value) => value.includes(" | "))) && <p className="catalogue-table-note">Les valeurs séparées par « | » suivent l’ordre des longueurs publié par le fabricant. Les unités et précisions de poids sont conservées.</p>}
       </section>
       <section className="catalogue-variants"><h2>{product.kind === "ski" ? "Longueurs et variantes" : "Variantes"}</h2>
+        <details className="catalogue-identifiers" open><summary>Prix et disponibilités</summary><p className="catalogue-muted">Prix de l’article présenté par le fabricant. Vérifiez le contenu du pack, la taille et la livraison avant l’achat.</p><ul className="catalogue-offers">{offers.map((offer, i) => {
+          const variant = product.variants.find((v) => v.variant_key === offer.variant_key || v.manufacturer_ref === offer.variant_key);
+          const size = variant ? [variant.length_cm ? `${variant.length_cm} cm` : variant.brake_width_mm ? `Frein ${variant.brake_width_mm} mm` : variant.size_label, variant.color].filter(Boolean).join(" · ") : offer.variant_key ? `Réf. ${offer.variant_key}` : "Taille à vérifier";
+          const checked = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeZone: "Europe/Paris" }).format(new Date(offer.checked_at));
+          return <li key={`${offer.source_url}-${offer.variant_key}-${i}`}><a href={externalUrl(offer.source_url)} target="_blank" rel="noopener noreferrer"><strong>{new Intl.NumberFormat("fr-FR", { style: "currency", currency: offer.currency }).format(offer.price_minor / 100)}</strong> · {size} ↗</a><small>{offer.seller} · marché {offer.market} · en stock le {checked}</small></li>;
+        })}</ul></details>
         {product.variants.length > 0 ? <>
           <div className="catalogue-table-scroll" role="region" aria-label="Variantes du modèle" tabIndex={0}><table className="catalogue-variant-table"><thead><tr><th scope="col">{product.kind === "ski" ? "Longueur / taille" : "Taille / frein"}</th><th scope="col">Couleur</th><th scope="col">Détails fabricant</th></tr></thead><tbody>{product.variants.map((variant) => {
             const size = variant.length_cm !== null ? `${variant.length_cm} cm` : variant.brake_width_mm !== null ? `${variant.brake_width_mm} mm` : variant.size_label ?? "Non précisée";

@@ -12,6 +12,17 @@ export type Variant = {
   color: string | null;
   attributes: Record<string, string>;
 };
+export type Offer = {
+  variant_key: string;
+  source_url: string;
+  seller: string;
+  market: string;
+  currency: string;
+  price_minor: number;
+  availability: "in_stock" | "out_of_stock" | "preorder" | "unknown";
+  price_kind: "sale" | "list";
+  checked_at: string;
+};
 export type Product = {
   id: number;
   brand: string;
@@ -27,6 +38,9 @@ export type Product = {
   retrieved_source_urls: string[];
   specifications: Specification[];
   variants: Variant[];
+  offers: Offer[];
+  season_evidence: { season: string; source_url: string; evidence: string; checked_at: string }[];
+  recommendation: { attributes: Record<string, unknown>; missing: string[] } | null;
 };
 
 let products: Product[] | undefined;
@@ -36,7 +50,20 @@ export function getProducts(): Product[] {
     const file = path.join(process.cwd(), "catalog/data/catalog.json");
     products = (JSON.parse(readFileSync(file, "utf8")) as { products: Product[] }).products;
   }
-  return products;
+  return products.filter((product) => availableOffers(product).length > 0);
+}
+
+export function availableOffers(product: Product): Offer[] {
+  const oldest = Date.now() - 7 * 86400_000;
+  return (product.offers ?? []).filter((offer) => offer.price_kind === "sale" && offer.availability === "in_stock"
+    && offer.currency === "EUR" && ["FR", "EU"].includes(offer.market) && offer.price_minor > 0
+    && Date.parse(offer.checked_at) >= oldest && Date.parse(offer.checked_at) <= Date.now() + 60_000)
+    .sort((a, b) => a.price_minor - b.price_minor);
+}
+
+export function priceLabel(product: Product): string {
+  const offer = availableOffers(product)[0];
+  return offer ? new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(offer.price_minor / 100) : "Prix à vérifier";
 }
 
 export function normalize(value: string): string {
@@ -44,6 +71,7 @@ export function normalize(value: string): string {
 }
 
 export function seasonLabel(value: string): string {
+  if (/^20\d{2}$/.test(value)) return `${Number(value) - 1} / ${value}`;
   if (/^\d{4}$/.test(value) && !value.startsWith("20")) {
     return `20${value.slice(0, 2)} / 20${value.slice(2)}`;
   }

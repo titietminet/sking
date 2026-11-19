@@ -617,6 +617,14 @@ def export_catalog(database):
             product['published_seasons'] = [s[0] for s in connection.execute(
                 "SELECT DISTINCT season FROM catalog_history WHERE brand=? AND kind=? AND manufacturer_ref=? AND season IS NOT NULL ORDER BY season",
                 (row['brand'], row['kind'], row['manufacturer_ref']))]
+            product['published_seasons'] = sorted(set(product['published_seasons'] + [s[0] for s in connection.execute(
+                'SELECT season FROM product_seasons WHERE product_id=?', (row['id'],))]))
+            product['season_evidence'] = [dict(s) for s in connection.execute(
+                'SELECT season,source_url,evidence,checked_at FROM product_seasons WHERE product_id=?', (row['id'],))]
+            product['offers'] = [dict(o) for o in connection.execute(
+                'SELECT * FROM offers WHERE product_id=? ORDER BY currency,price_minor', (row['id'],))]
+            profile = connection.execute('SELECT profile_json,missing_json FROM recommendation_profiles WHERE product_id=?', (row['id'],)).fetchone()
+            product['recommendation'] = {'attributes': json.loads(profile[0]), 'missing': json.loads(profile[1])} if profile else None
             product['variants'] = []
             for variant in connection.execute('SELECT * FROM variants WHERE product_id=?', (row['id'],)):
                 entry = dict(variant)

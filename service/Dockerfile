@@ -1,0 +1,15 @@
+FROM python:3.12-slim
+WORKDIR /app
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 OMP_NUM_THREADS=1
+RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 && rm -rf /var/lib/apt/lists/*
+COPY service/requirements.txt ./service/requirements.txt
+RUN pip install --no-cache-dir -r service/requirements.txt
+COPY service ./service
+COPY src/data/catalogue.json ./src/data/catalogue.json
+# The existing prototype deliberately trains on synthetic data, not field tests.
+RUN python -m service.train_model && useradd --system --uid 10001 sking
+USER sking
+EXPOSE 8000
+HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=3 \
+  CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"
+CMD ["uvicorn", "service.api:app", "--host", "0.0.0.0", "--port", "8000"]

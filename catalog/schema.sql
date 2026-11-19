@@ -60,6 +60,46 @@ CREATE TABLE IF NOT EXISTS import_errors (
 CREATE INDEX IF NOT EXISTS products_kind_brand ON products(kind,brand);
 CREATE INDEX IF NOT EXISTS variants_gtin ON variants(gtin);
 CREATE INDEX IF NOT EXISTS specifications_label ON specifications(label);
+-- Stable variant keys survive replacement of the manufacturer's variant rows.
+CREATE TABLE IF NOT EXISTS offers (
+ product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+ variant_key TEXT NOT NULL DEFAULT '',
+ source_url TEXT NOT NULL,
+ seller TEXT NOT NULL,
+ market TEXT NOT NULL,
+ currency TEXT NOT NULL CHECK(length(currency)=3),
+ price_minor INTEGER NOT NULL CHECK(price_minor>0),
+ availability TEXT NOT NULL CHECK(availability IN ('in_stock','out_of_stock','preorder','unknown')),
+ price_kind TEXT NOT NULL CHECK(price_kind IN ('sale','list')),
+ checked_at TEXT NOT NULL,
+ PRIMARY KEY(product_id,variant_key,source_url,currency,price_kind)
+);
+CREATE TABLE IF NOT EXISTS product_seasons (
+ product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+ season TEXT NOT NULL,
+ source_url TEXT NOT NULL,
+ evidence TEXT NOT NULL,
+ checked_at TEXT NOT NULL,
+ PRIMARY KEY(product_id,season,source_url)
+);
+CREATE TABLE IF NOT EXISTS recommendation_profiles (
+ product_id INTEGER PRIMARY KEY REFERENCES products(id) ON DELETE CASCADE,
+ profile_json TEXT NOT NULL CHECK(json_valid(profile_json)),
+ missing_json TEXT NOT NULL CHECK(json_valid(missing_json)),
+ updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS enrichment_errors (
+ source_url TEXT PRIMARY KEY,
+ error TEXT NOT NULL,
+ checked_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS offers_available ON offers(availability,currency,checked_at);
+CREATE VIEW IF NOT EXISTS sale_catalog AS
+ SELECT p.*, MIN(o.price_minor) AS price_from_minor, 'EUR' AS currency
+ FROM products p JOIN offers o ON o.product_id=p.id
+ WHERE o.price_kind='sale' AND o.currency='EUR' AND o.market IN ('FR','EU')
+ AND o.availability='in_stock' AND julianday(o.checked_at)>=julianday('now','-7 days')
+ GROUP BY p.id;
 CREATE VIEW IF NOT EXISTS catalog_coverage AS
  SELECT brand,kind,COUNT(*) AS manufacturer_references,
  MIN(collected_at) AS first_collected_at,MAX(collected_at) AS last_collected_at

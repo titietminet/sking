@@ -7,3 +7,6 @@ catalog/data/cache
 catalog/data/*.sqlite3*
 catalog/data/.import.lock
 catalog/__pycache__
+service/__pycache__
+models
+.venv
