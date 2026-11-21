@@ -2,12 +2,13 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
-import catalogue from "@/data/catalogue.json";
+import ProductImage from "./catalogue/product-image";
 
-type Profile = { level: string; terrain: string; height: string; weight: string; boot: string; budget: string };
-type Setup = (typeof catalogue)[number];
-type ModelRecommendation = { id: string; score: number };
-type RecommendationResponse = { target_length_cm: number; recommendations: ModelRecommendation[] };
+type Profile = { level: string; terrain: string; height: string; weight: string; boot: string; budget: string; norm: string; din: string; pace: string; adult: boolean };
+type Equipment = { product_id: number; name: string; length_cm: number | null; brake_width_mm: number | null; price_minor: number; offer_url: string; checked_at: string; catalogue_url: string; image_url: string | null };
+type Setup = { id: string; ski: Equipment; binding: Equipment | null; waist_mm: number; radius_m: number | null; total_price_minor: number; price_scope: "duo" | "ski_only"; score: number; reasons: string[]; warnings: string[]; checks: {label: string; status: "pass" | "pending"}[]; feedback_token?: string };
+type RecommendationResponse = { target_length_cm: number; recommendations: Setup[]; mode: string; notice: string; message: string; learning: {active: boolean; feedback_count: number; minimum_feedback: number; message: string} };
+const euros = (minor: number) => new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(minor / 100);
 
 const ridingStyles = [
   { value: "piste", title: "Piste", detail: <>Virages sur neige<br />damée</> },
@@ -20,31 +21,41 @@ function Mountain({ entering }: { entering: boolean }) {
 }
 
 export default function Home() {
-  const [profile, setProfile] = useState<Profile>({ level: "intermédiaire", terrain: "all_mountain", height: "", weight: "", boot: "", budget: "900" });
+  const [profile, setProfile] = useState<Profile>({ level: "intermédiaire", terrain: "all_mountain", height: "", weight: "", boot: "", budget: "900", norm: "unknown", din: "", pace: "equilibre", adult: false });
   const [entered, setEntered] = useState(false);
   const [recommendations, setRecommendations] = useState<Setup[]>([]);
-  const [selected, setSelected] = useState(0);
   const [targetLength, setTargetLength] = useState<number | null>(null);
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState<string[]>([]);
+  const [result, setResult] = useState<RecommendationResponse | null>(null);
+  const [consent, setConsent] = useState(false);
+  const [feedback, setFeedback] = useState<Record<string, string>>({});
+  const [pendingFeedback, setPendingFeedback] = useState<string[]>([]);
+  const [submittedFeedback, setSubmittedFeedback] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    if (!entered) return;
-    const handleKey = (event: KeyboardEvent) => {
-      if (event.key === "ArrowUp") setSelected((current) => Math.max(0, current - 1));
-      if (event.key === "ArrowDown") setSelected((current) => Math.min(recommendations.length - 1, current + 1));
-      if (event.key === "Escape") setEntered(false);
-    };
-    window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
-  }, [entered, recommendations.length]);
+    try { const stored = JSON.parse(localStorage.getItem("sking-saved") ?? "[]"); if (Array.isArray(stored)) setSaved(stored.filter((id): id is string => typeof id === "string").slice(-100)); } catch { /* Storage is optional. */ }
+  }, []);
 
-  useEffect(() => {
-    if (entered) document.getElementById(`setup-${recommendations[selected]?.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
-  }, [entered, recommendations, selected]);
-
-  function update(field: keyof Profile, value: string) { setProfile((current) => ({ ...current, [field]: value })); }
+  function save(id: string) {
+    const next = saved.includes(id) ? saved.filter((value) => value !== id) : [...saved, id].slice(-100);
+    setSaved(next);
+    try { localStorage.setItem("sking-saved", JSON.stringify(next)); } catch { /* Storage is optional. */ }
+  }
+  function update<K extends keyof Profile>(field: K, value: Profile[K]) { setProfile((current) => ({ ...current, [field]: value })); }
+  async function sendFeedback(item: Setup, rating: 0 | 1) {
+    if (!consent || !item.feedback_token || pendingFeedback.includes(item.id)) return;
+    setPendingFeedback((current) => [...current, item.id]);
+    try {
+      const response = await fetch("/api/feedback", { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({ token: item.feedback_token, rating, consent: true }) });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error ?? "L’avis n’a pas pu être enregistré.");
+      setFeedback((current) => ({...current, [item.id]: "Merci, votre avis est enregistré."}));
+      setSubmittedFeedback((current) => [...current, item.id]);
+    } catch (error) { setFeedback((current) => ({...current, [item.id]: error instanceof Error ? error.message : "Avis indisponible."})); }
+    finally { setPendingFeedback((current) => current.filter((id) => id !== item.id)); }
+  }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
@@ -56,27 +67,30 @@ export default function Home() {
         body: JSON.stringify({
           taille_cm: Number(profile.height),
           poids_kg: Number(profile.weight),
-          niveau: ["débutant", "intermédiaire", "expert"].indexOf(profile.level) + 1,
+          adulte: profile.adult,
+          niveau: ["débutant", "intermédiaire", "confirmé", "expert"].indexOf(profile.level) + 1,
           style: profile.terrain,
           budget: Number(profile.budget),
+          rythme: profile.pace,
+          norme_semelle: profile.norm,
+          semelle_mm: profile.boot ? Number(profile.boot) : null,
+          din: profile.din ? Number(profile.din) : null,
         }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? result.detail ?? "Impossible de calculer les recommandations.");
 
       const data = result as RecommendationResponse;
-      const matchingSkis = data.recommendations
-        .map(({ id }) => catalogue.find((ski) => ski.id === id))
-        .filter((ski): ski is Setup => ski !== undefined);
-      if (matchingSkis.length === 0) {
-        setError("Aucun ski du catalogue de démonstration ne correspond à ce budget. Essayez de l’augmenter.");
+      if (data.recommendations.length === 0) {
+        setError(data.message);
         return;
       }
 
-      setRecommendations(matchingSkis);
+      setRecommendations(data.recommendations);
+      setResult(data);
       setTargetLength(data.target_length_cm);
-      setSelected(0);
-      setSaved(false);
+      setFeedback({});
+      setSubmittedFeedback([]);
       setEntered(true);
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "Une erreur inattendue empêche le calcul.");
@@ -122,9 +136,10 @@ export default function Home() {
         <section className="form-section">
           <h3>01&nbsp; Votre gabarit</h3>
           <div className="field-row">
-            <label><span className="field-label">Poids</span><span className="metric-input"><input aria-label="Poids" type="number" min="35" max="180" placeholder="75" required value={profile.weight} onChange={(e) => update("weight", e.target.value)} /><i>kg</i></span></label>
-            <label><span className="field-label">Taille</span><span className="metric-input"><input aria-label="Taille" type="number" min="130" max="220" placeholder="178" required value={profile.height} onChange={(e) => update("height", e.target.value)} /><i>cm</i></span></label>
+            <label><span className="field-label">Poids</span><span className="metric-input"><input aria-label="Poids" type="number" min="40" max="150" placeholder="75" required value={profile.weight} onChange={(e) => update("weight", e.target.value)} /><i>kg</i></span></label>
+            <label><span className="field-label">Taille</span><span className="metric-input"><input aria-label="Taille" type="number" min="140" max="210" placeholder="178" required value={profile.height} onChange={(e) => update("height", e.target.value)} /><i>cm</i></span></label>
           </div>
+          <label className="consent-row"><input type="checkbox" required checked={profile.adult} onChange={(e) => update("adult", e.target.checked)} />J’ai 18 ans ou plus. Cette sélection concerne le ski alpin adulte.</label>
         </section>
 
         <fieldset className="form-section style-section">
@@ -142,41 +157,42 @@ export default function Home() {
         <fieldset className="form-section level-section">
           <legend>03&nbsp; Votre niveau</legend>
           <div className="level-picker" role="group" aria-label="Votre niveau de ski">
-            {[{ value: "débutant", label: "Débutant" }, { value: "intermédiaire", label: "Intermédiaire" }, { value: "expert", label: "Confirmé" }].map(({ value, label }) => <button type="button" key={value} className={profile.level === value ? "active" : ""} aria-pressed={profile.level === value} onClick={() => update("level", value)}>{label}</button>)}
+            {[{ value: "débutant", label: "Débutant" }, { value: "intermédiaire", label: "Intermédiaire" }, { value: "confirmé", label: "Confirmé" }, {value: "expert", label: "Expert"}].map(({ value, label }) => <button type="button" key={value} className={profile.level === value ? "active" : ""} aria-pressed={profile.level === value} onClick={() => update("level", value)}>{label}</button>)}
           </div>
+          <label className="select-field">Votre rythme<select value={profile.pace} onChange={(e) => update("pace", e.target.value)}><option value="tranquille">Tranquille, priorité à la maniabilité</option><option value="equilibre">Équilibré</option><option value="sportif">Sportif, priorité à la stabilité</option></select></label>
         </fieldset>
 
         <div className="detail-fields">
-          <label className="budget-field" htmlFor="budget"><span className="field-label">Budget max. <span className="optional">SKIS + FIXATIONS</span></span><span className="budget-input"><span>€</span><input id="budget" type="number" min="300" max="10000" step="50" required value={profile.budget} onChange={(e) => update("budget", e.target.value)} /></span></label>
-          <label className="boot-field" htmlFor="boot"><span className="field-label">Semelle <span className="optional">OPTIONNEL</span></span><span className="metric-input compact"><input id="boot" type="number" min="200" max="380" placeholder="305" value={profile.boot} onChange={(e) => update("boot", e.target.value)} /><i>mm</i></span></label>
+          <label className="budget-field" htmlFor="budget"><span className="field-label">Budget max. <span className="optional">HORS MONTAGE ET LIVRAISON</span></span><span className="budget-input"><span>€</span><input id="budget" type="number" min="100" max="10000" step="1" required value={profile.budget} onChange={(e) => update("budget", e.target.value)} /></span></label>
+          <label className="boot-field" htmlFor="boot"><span className="field-label">Longueur de semelle</span><span className="metric-input compact"><input id="boot" type="number" min="200" max="400" placeholder="305" value={profile.boot} onChange={(e) => update("boot", e.target.value)} /><i>mm</i></span></label>
         </div>
-        <p className="fitment-note">La semelle ne modifie pas le classement ; le réglage des fixations doit être validé en atelier.</p>
+        <div className="detail-fields"><label className="select-field">Norme des chaussures<select aria-label="Norme des chaussures" value={profile.norm} onChange={(e) => update("norm", e.target.value)}><option value="unknown">Je ne sais pas / ski seul</option><option value="alpine">Alpine adulte — ISO 5355 A</option><option value="gripwalk">GripWalk adulte — ISO 23223 A</option><option value="touring">Randonnée — ISO 9523</option></select></label><label className="select-field">DIN fourni par votre atelier<input aria-label="DIN fourni par votre atelier" type="number" min="0.5" max="20" step="0.5" placeholder="Si connu" value={profile.din} onChange={(e) => update("din", e.target.value)} /></label></div>
+        <p className="fitment-note">La longueur en mm est marquée sur la coque, elle diffère de la pointure. Sans norme ou longueur, seuls des skis sont proposés. Le DIN et le montage restent à valider avec vos chaussures en atelier.</p>
         {error && <p className="form-error" role="alert">{error}</p>}
-        <button type="submit" className="submit-button" disabled={isSubmitting}><span>{isSubmitting ? "Calcul en cours…" : "Trouver mon duo idéal"}</span><span className="button-arrow" aria-hidden="true">→</span></button>
-        <p className="privacy-note">Sans inscription · Vos informations restent privées.</p>
+        <button type="submit" className="submit-button" disabled={isSubmitting}><span>{isSubmitting ? "Sélection en cours…" : "Trouver ma sélection"}</span><span className="button-arrow" aria-hidden="true">→</span></button>
+        <p className="privacy-note">Sans inscription · Le profil n’est conservé que si vous envoyez volontairement un avis sur une proposition.</p>
       </form>
     </section> : <section className="results" aria-live="polite">
-      <div className="results-heading"><button className="back-link" onClick={() => setEntered(false)}>← <span>MODIFIER MON PROFIL</span></button><div className="result-title"><div className="eyebrow"><span className="eyebrow-line" /> VOTRE LIGNE IDÉALE</div><h1>On a trouvé<br /><em>votre terrain.</em></h1><p>Longueur indicative : <strong>{targetLength} cm</strong>, pour le {profile.terrain === "all_mountain" ? "polyvalent" : profile.terrain}. Budget : <strong>{Number(profile.budget || 0).toLocaleString("fr-FR")} €.</strong></p><p className="model-note">Estimation issue d’un modèle de démonstration entraîné sur des données synthétiques.</p></div><div className="price-guide"><span>FAITES DÉFILER POUR AJUSTER</span><div><i>↑</i> PLUS PROCHE DE LA CIBLE <b>·</b> PLUS CHER</div><div><i>↓</i> PLUS ACCESSIBLE</div></div></div>
-      <div className="setup-rail" aria-label="Faire défiler les recommandations" onScroll={(event) => {
-        const rail = event.currentTarget;
-        const center = rail.getBoundingClientRect().top + rail.clientHeight / 2;
-        let closest = selected;
-        let distance = Number.POSITIVE_INFINITY;
-        recommendations.forEach((item, index) => {
-          const card = document.getElementById(`setup-${item.id}`);
-          if (!card) return;
-          const rect = card.getBoundingClientRect();
-          const nextDistance = Math.abs(rect.top + rect.height / 2 - center);
-          if (nextDistance < distance) { distance = nextDistance; closest = index; }
-        });
-        if (closest !== selected) setSelected(closest);
-      }}>
-        {recommendations.map((item, index) => <article className={`setup-card ${selected === index ? "is-selected" : ""}`} id={`setup-${item.id}`} key={item.id} onClick={() => setSelected(index)}>
-          <div className="setup-card-left"><span className="setup-number">0{index + 1} / 0{recommendations.length}</span><span className="setup-category">{item.category}</span><h2>{item.name}</h2><p>{item.note}</p><div className="specs"><span>{item.width}</span><span>·</span><span>{item.length_cm} cm</span></div></div>
-          <div className="ski-art" style={{ "--ski-color": item.color } as React.CSSProperties}><div className="ski-shape ski-one"><b>SKING</b><i></i><i></i></div><div className="ski-shape ski-two"><b>SKING</b><i></i><i></i></div><div className="binding-shape"><span></span><span></span></div><span className="ski-shadow"></span></div>
-          <div className="setup-card-right"><div className="binding-label">FIXATION RECOMMANDÉE</div><h3>{item.binding}</h3><p>Montage et réglage à faire réaliser par un atelier qualifié.</p><div className="price-block"><span>SET COMPLET À PARTIR DE</span><strong>{item.price.toLocaleString("fr-FR")}<i>€</i></strong></div><button className={`save-button ${saved ? "saved" : ""}`} onClick={(event) => { event.stopPropagation(); setSaved(!saved); }}>{saved ? "✓  SETUP SAUVEGARDÉ" : "GARDER CE SETUP  ↗"}</button></div>
+      <div className="results-heading"><button className="back-link" onClick={() => setEntered(false)}>← <span>MODIFIER MON PROFIL</span></button>
+        <div className="result-title"><div className="eyebrow"><span className="eyebrow-line" /> VOTRE PRÉSÉLECTION</div><h1>Des choix<br /><em>qui s’expliquent.</em></h1><p>Repère indicatif de longueur : <strong>{targetLength} cm</strong>. Budget {result?.mode === "duo" ? "skis + fixation" : "ski seul"} : <strong>{Number(profile.budget).toLocaleString("fr-FR")} €.</strong></p><p className="model-note">{result?.notice}</p><p className="model-note">{result?.learning.message}</p></div>
+        <div className="price-guide"><span>CLASSEMENT PAR ADÉQUATION AU PROFIL</span><p>Les critères non documentés ne sont pas supposés compatibles. Un prix supérieur ne garantit pas un meilleur choix.</p></div>
+        <label className="consent-row learning-consent"><input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} />J’accepte d’enregistrer les critères techniques des propositions que j’évalue, sans coordonnées, pour améliorer le classement. Donner un avis reste facultatif.</label>
+      </div>
+      <div className="setup-rail" aria-label="Les recommandations" tabIndex={0}>
+        {recommendations.map((item, index) => <article className="setup-card is-selected" id={`setup-${index}`} key={item.id}>
+          <div className="setup-card-left"><span className="setup-number">0{index + 1} / 0{recommendations.length} · PRÉSÉLECTION</span><span className="setup-category">{item.binding ? "SKIS + FIXATION" : "SKI SEUL"}</span><h2><Link href={item.ski.catalogue_url}>{item.ski.name}</Link></h2><div className="specs"><span>{item.waist_mm} mm au patin</span><span>·</span><span>{item.ski.length_cm} cm</span></div><ul className="setup-reasons">{item.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul></div>
+          <div className="recommendation-image"><ProductImage src={item.ski.image_url ?? undefined} name={item.ski.name} kind="ski" /></div>
+          <div className="setup-card-right"><div className="binding-label">{item.binding ? "FIXATION PRÉSÉLECTIONNÉE" : "CHAUSSURES À RENSEIGNER"}</div>{item.binding ? <><h3><Link href={item.binding.catalogue_url}>{item.binding.name}</Link></h3><p>Frein {item.binding.brake_width_mm} mm</p></> : <p>Complétez la norme et la longueur de semelle pour rechercher un duo.</p>}
+            <div className="price-block"><span>{item.binding ? "SKIS + FIXATION" : "PRIX DU SKI SEUL"}</span><strong>{euros(item.total_price_minor)}</strong></div>
+            <p>Hors montage et livraison. Stocks à confirmer chez le vendeur.</p>
+            <a className="offer-link" href={item.ski.offer_url} target="_blank" rel="noopener noreferrer">Offre ski : {euros(item.ski.price_minor)} ↗</a>{item.binding && <a className="offer-link" href={item.binding.offer_url} target="_blank" rel="noopener noreferrer">Offre fixation : {euros(item.binding.price_minor)} ↗</a>}
+            <button className={`save-button ${saved.includes(item.id) ? "saved" : ""}`} onClick={() => save(item.id)}>{saved.includes(item.id) ? "✓  GARDÉ SUR CET APPAREIL" : "GARDER CETTE SÉLECTION"}</button>
+          </div>
+          <div className="setup-validation"><details><summary>Critères vérifiés et points à confirmer</summary><ul>{item.checks.map((check) => <li key={check.label}>{check.status === "pass" ? "✓" : "À confirmer :"} {check.label}</li>)}</ul></details><ul className="setup-warnings">{item.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>
+            <div className="feedback-buttons"><span>Cette proposition vous semble-t-elle adaptée ?</span><button disabled={!consent || submittedFeedback.includes(item.id) || pendingFeedback.includes(item.id)} onClick={() => sendFeedback(item, 1)}>Oui, utile</button><button disabled={!consent || submittedFeedback.includes(item.id) || pendingFeedback.includes(item.id)} onClick={() => sendFeedback(item, 0)}>Peu adaptée</button></div>{feedback[item.id] && <p className="feedback-message" role="status">{feedback[item.id]}</p>}
+          </div>
         </article>)}
-      </div><div className="rail-footer"><span>UNE SÉLECTION, {recommendations.length} LIGNES.</span><span>FAITES DÉFILER <b>↓</b></span></div>
+      </div><div className="rail-footer"><span>{recommendations.length} PROPOSITION{recommendations.length > 1 ? "S" : ""} DOCUMENTÉE{recommendations.length > 1 ? "S" : ""}.</span><span>FAITES DÉFILER <b>↓</b></span></div>
     </section>}
     <footer className="site-footer" id="conseils"><span>© 2026 sking.&nbsp; Pensé pour vos prochains virages.</span><span>Le conseil digital, l’expertise en magasin.</span></footer>
   </main>;

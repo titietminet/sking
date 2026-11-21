@@ -1,0 +1,165 @@
+import copy
+import json
+import tempfile
+import time
+import unittest
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+from service.engine import RecommendationEngine
+from service.learning import PreferenceLearner
+
+
+def product(kind):
+    binding = kind == 'binding'
+    key = 'brake90' if binding else 'length174'
+    facts = [('Age', 'Adult'), ('Ability', 'Intermediate'), ("Recom. Skier's Weight", '30 - 110 kg')] if binding else [
+        ('Age', 'Adult'), ('Ability', 'Intermediate'), ('Best For', 'All Mountain'), ('Open/System', 'Open')]
+    technical = {'boot_norms': ['ISO 23223 A'], 'bsl_mm_min': 240, 'bsl_mm_max': 370,
+                 'din_min': 3, 'din_max': 11} if binding else {'variants': [{'variant_key': key, 'waist_mm': 86}]}
+    return {'id': 2 if binding else 1, 'kind': kind, 'name': 'Squire 11' if binding else 'Test Ski',
+            'brand': 'Marker' if binding else 'Test', 'manufacturer_ref': '7424V1' if binding else 'TEST',
+            'image_url': None, 'specifications': [{'label': k, 'value': v, 'source_url': 'https://example.com'} for k, v in facts],
+            'recommendation': {'attributes': technical},
+            'variants': [{'variant_key': key, 'manufacturer_ref': key, 'length_cm': None if binding else 174,
+                          'brake_width_mm': 90 if binding else None, 'attributes': {}, 'color': None}],
+            'offers': [{'variant_key': key, 'price_minor': 18000 if binding else 40000, 'currency': 'EUR', 'market': 'FR',
+                        'availability': 'in_stock', 'price_kind': 'sale', 'source_url': 'https://example.com/offer',
+                        'checked_at': datetime.now(timezone.utc).isoformat()}]}
+
+
+PROFILE = dict(adulte=True, taille_cm=178, poids_kg=75, niveau=2, style='all_mountain', budget=900,
+               rythme='equilibre', norme_semelle='gripwalk', semelle_mm=305, din=6)
+
+
+class EngineTests(unittest.TestCase):
+    def run_engine(self, ski=None, binding=None, profile=None, learner=None):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'catalog.json'
+            path.write_text(json.dumps({'products': [ski or product('ski'), binding or product('binding')]}))
+            return RecommendationEngine(path, learner).recommend(profile or PROFILE)
+
+    def test_real_variant_prices_are_summed_and_explained(self):
+        r = self.run_engine()['recommendations'][0]
+        self.assertEqual(r['total_price_minor'], 58000)
+        self.assertEqual(r['binding']['brake_width_mm'], 90)
+        self.assertEqual(r['status'], 'preselection')
+        self.assertTrue(any('atelier' in v for v in r['warnings']))
+
+    def test_whole_duo_must_fit_budget(self):
+        self.assertEqual(self.run_engine(profile=dict(PROFILE, budget=500))['recommendations'], [])
+
+    def test_unknown_boots_only_return_ski_and_never_claim_duo_price(self):
+        r = self.run_engine(profile=dict(PROFILE, norme_semelle='unknown', semelle_mm=None))
+        self.assertEqual(r['mode'], 'ski_only')
+        self.assertIsNone(r['recommendations'][0]['binding'])
+        self.assertEqual(r['recommendations'][0]['total_price_minor'], 40000)
+
+    def test_invalid_boot_norm_bsl_and_din_never_pass(self):
+        for changes in [dict(norme_semelle='alpine'), dict(semelle_mm=390), dict(din=1), dict(din=18)]:
+            with self.subTest(changes=changes):
+                self.assertEqual(self.run_engine(profile=dict(PROFILE, **changes))['recommendations'], [])
+
+    def test_unknown_din_is_pending_and_never_calculated(self):
+        r = self.run_engine(profile=dict(PROFILE, din=None))['recommendations'][0]
+        self.assertTrue(any(c['status'] == 'pending' and 'DIN' in c['label'] for c in r['checks']))
+        self.assertNotIn('din_setting', r)
+
+    def test_narrow_or_excessively_wide_brakes_are_rejected(self):
+        for width in (85, 110):
+            p = product('binding'); p['variants'][0]['brake_width_mm'] = width
+            self.assertEqual(self.run_engine(binding=p)['recommendations'], [])
+
+    def test_stock_is_not_transferred_between_variants(self):
+        p = product('ski'); p['offers'][0]['variant_key'] = 'length182'
+        self.assertEqual(self.run_engine(ski=p)['recommendations'], [])
+
+    def test_stale_future_unknown_and_foreign_offers_are_rejected(self):
+        for changes in [dict(checked_at=(datetime.now(timezone.utc)-timedelta(days=8)).isoformat()),
+                        dict(checked_at=(datetime.now(timezone.utc)+timedelta(days=1)).isoformat()),
+                        dict(availability='unknown'), dict(currency='USD'), dict(market='US')]:
+            p = product('binding'); p['offers'][0].update(changes)
+            self.assertEqual(self.run_engine(binding=p)['recommendations'], [])
+
+    def test_missing_safety_data_and_manufacturer_weight_limit_are_rejected(self):
+        for key in ('boot_norms', 'bsl_mm_min', 'din_min'):
+            p = product('binding'); p['recommendation']['attributes'].pop(key)
+            self.assertEqual(self.run_engine(binding=p)['recommendations'], [])
+        self.assertEqual(self.run_engine(profile=dict(PROFILE, poids_kg=130))['recommendations'], [])
+
+    def test_strict_manufacturer_weight_limit_is_not_rounded_up(self):
+        p = product('binding')
+        p['specifications'] = [s for s in p['specifications'] if s['label'] != "Recom. Skier's Weight"]
+        p['specifications'].append({'label': "Recom. Skier's Weight", 'value': '< 120 kg'})
+        self.assertEqual(self.run_engine(binding=p, profile=dict(PROFILE, poids_kg=120))['recommendations'], [])
+
+    def test_proprietary_packs_and_undocumented_mounts_are_not_paired(self):
+        for values in [('Includes Binding', 'Yes'), ('Open/System', 'KONECT')]:
+            p = product('ski'); p['specifications'] = [s for s in p['specifications'] if s['label'] != 'Open/System']
+            p['specifications'].append({'label': values[0], 'value': values[1]})
+            self.assertEqual(self.run_engine(ski=p)['recommendations'], [])
+
+    def test_junior_and_inappropriate_level_are_rejected(self):
+        p = product('ski'); p['name'] = 'Test Junior Ski'
+        self.assertEqual(self.run_engine(ski=p)['recommendations'], [])
+        self.assertEqual(self.run_engine(profile=dict(PROFILE, niveau=1))['recommendations'], [])
+
+    def test_reference_width_is_not_assumed_to_describe_another_length(self):
+        p = product('ski'); p['recommendation']['attributes'] = {'waist_mm': 86, 'variants': []}
+        self.assertEqual(self.run_engine(ski=p)['recommendations'], [])
+
+    def test_maximal_learned_score_cannot_bypass_compatibility(self):
+        class Learner:
+            active = True
+            def predict(self, features): return 1
+            def status(self): return {'active': True}
+        self.assertEqual(self.run_engine(profile=dict(PROFILE, din=18), learner=Learner())['recommendations'], [])
+
+
+class LearningTests(unittest.TestCase):
+    def test_no_feedback_no_model(self):
+        with tempfile.TemporaryDirectory() as directory:
+            learner = PreferenceLearner(directory)
+            self.assertEqual(learner.train()['reason'], 'insufficient_real_feedback')
+            self.assertFalse(learner.active)
+            self.assertFalse((Path(directory) / 'preference.joblib').exists())
+
+    def test_signed_feedback_duplicate_and_tampering(self):
+        with tempfile.TemporaryDirectory() as directory:
+            learner = PreferenceLearner(directory)
+            token = learner.token('one', [0.] * 12, 'group')
+            with self.assertRaises(ValueError): learner.feedback(token[:-1] + ('0' if token[-1] != '0' else '1'), 1)
+            self.assertEqual(learner.status()['feedback_count'], 0)
+            learner.feedback(token, 1)
+            with self.assertRaises(ValueError): learner.feedback(token, 1)
+            self.assertEqual(PreferenceLearner(directory).status()['feedback_count'], 1)
+
+    def test_single_profile_cannot_train_model(self):
+        with tempfile.TemporaryDirectory() as directory:
+            learner = PreferenceLearner(directory)
+            for i in range(6): learner.feedback(learner.token(str(i), [0.] * 12, 'same'), i % 2)
+            with self.assertRaises(ValueError): learner.feedback(learner.token('extra', [0.] * 12, 'same'), 1)
+            self.assertEqual(learner.train()['reason'], 'insufficient_real_feedback')
+
+    def test_model_promotion_requires_independent_improvement(self):
+        # Artificial fixtures live ONLY inside this temporary test directory.
+        # They are never added to the live feedback database or deployed model.
+        try: import sklearn  # noqa: F401
+        except ImportError: self.skipTest('Full ML evaluation runs in the Python image')
+        for predictable in (True, False):
+            with tempfile.TemporaryDirectory() as directory:
+                learner = PreferenceLearner(directory)
+                with learner.connection() as c:
+                    for i in range(250):
+                        x, y = i % 2, (i // 2) % 2
+                        features = [x, y] + [0.] * 9 + [.5] if predictable else [0.] * 11 + [.5]
+                        c.execute('INSERT INTO feedback VALUES(?,?,?,?,?,?)', (str(i), f'profile-{i//5}', json.dumps(features), x ^ y, 1, time.time()+i))
+                result = learner.train()
+                self.assertEqual(result['promoted'], predictable)
+                self.assertEqual(result['metrics']['training_groups'], 40)
+                self.assertEqual(result['metrics']['validation_groups'], 10)
+                self.assertEqual(PreferenceLearner(directory).active, predictable)
+
+
+if __name__ == '__main__':
+    unittest.main()

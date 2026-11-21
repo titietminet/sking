@@ -1,5 +1,5 @@
 {
-  "exported_at": "2026-11-19T09:48:45+00:00",
+  "exported_at": "2026-11-21T16:44:32+00:00",
   "coverage": [
     {
       "brand": "LOOK",
@@ -7884,7 +7884,7 @@
       "offers": [
         {
           "product_id": 426,
-          "variant_key": "",
+          "variant_key": "size:188",
           "source_url": "https://www.dynastar-lange.com/fr-fr/unisex-racing-skis-speed-course-wc-gs-factory-188-r22-DAMGL01000188.html",
           "seller": "Dynastar",
           "market": "FR",
@@ -7896,7 +7896,7 @@
         },
         {
           "product_id": 426,
-          "variant_key": "",
+          "variant_key": "size:188",
           "source_url": "https://www.dynastar-lange.com/gb-en/unisex-racing-skis-speed-course-wc-gs-factory-188-r22-DAMGL01000188.html",
           "seller": "Dynastar",
           "market": "GB",
@@ -55435,7 +55435,7 @@
             {
               "variant_key": "6520T1.MA",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 85.0,
               "manufacturer_ref": "6520T1.MA",
               "gtin": "883295307128"
             }
@@ -55533,8 +55533,7 @@
           "pair_validation": "required"
         },
         "missing": [
-          "mounting_system",
-          "brake_width_mm"
+          "mounting_system"
         ]
       },
       "variants": [
@@ -55546,7 +55545,7 @@
           "gtin": "883295307128",
           "size_label": "85MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 85.0,
           "color": "BLACK-ANTHRACITE",
           "attributes": {
             "Size": "85MM",
@@ -56826,7 +56825,7 @@
             {
               "variant_key": "7833W1MSK",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 90.0,
               "manufacturer_ref": "7833W1MSK",
               "gtin": "880000087153"
             }
@@ -56901,8 +56900,7 @@
         },
         "missing": [
           "boot_compatibility_raw",
-          "mounting_system",
-          "brake_width_mm"
+          "mounting_system"
         ]
       },
       "variants": [
@@ -56914,7 +56912,7 @@
           "gtin": "880000087153",
           "size_label": "90 MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 90.0,
           "color": null,
           "attributes": {
             "Size": "90 MM"
@@ -57564,7 +57562,7 @@
             {
               "variant_key": "7720Y1.FS",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 105.0,
               "manufacturer_ref": "7720Y1.FS",
               "gtin": "883295501243"
             },
@@ -57669,8 +57667,7 @@
           "pair_validation": "required"
         },
         "missing": [
-          "mounting_system",
-          "brake_width_mm"
+          "mounting_system"
         ]
       },
       "variants": [
@@ -57682,7 +57679,7 @@
           "gtin": "883295501243",
           "size_label": "105MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 105.0,
           "color": "BLACK-SILVER",
           "attributes": {
             "Size": "105MM",
@@ -57925,7 +57922,7 @@
             {
               "variant_key": "7920Y1.FS",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 105.0,
               "manufacturer_ref": "7920Y1.FS",
               "gtin": "883295501267"
             },
@@ -58040,8 +58037,7 @@
           "pair_validation": "required"
         },
         "missing": [
-          "mounting_system",
-          "brake_width_mm"
+          "mounting_system"
         ]
       },
       "variants": [
@@ -58053,7 +58049,7 @@
           "gtin": "883295501267",
           "size_label": "105MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 105.0,
           "color": "BLACK-SILVER",
           "attributes": {
             "Size": "105MM",
@@ -58565,7 +58561,7 @@
             {
               "variant_key": "6520Y1.MS",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 85.0,
               "manufacturer_ref": "6520Y1.MS",
               "gtin": "883295500079"
             }
@@ -58663,8 +58659,7 @@
           "pair_validation": "required"
         },
         "missing": [
-          "mounting_system",
-          "brake_width_mm"
+          "mounting_system"
         ]
       },
       "variants": [
@@ -58676,7 +58671,7 @@
           "gtin": "883295500079",
           "size_label": "85MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 85.0,
           "color": "BLACK-FLO-RED",
           "attributes": {
             "Size": "85MM",
@@ -58890,7 +58885,7 @@
             {
               "variant_key": "6520Y1.MT",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 85.0,
               "manufacturer_ref": "6520Y1.MT",
               "gtin": "883295500086"
             }
@@ -58988,8 +58983,7 @@
           "pair_validation": "required"
         },
         "missing": [
-          "mounting_system",
-          "brake_width_mm"
+          "mounting_system"
         ]
       },
       "variants": [
@@ -59001,7 +58995,7 @@
           "gtin": "883295500086",
           "size_label": "85MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 85.0,
           "color": "BLACK-FLO-RED",
           "attributes": {
             "Size": "85MM",
@@ -59215,7 +59209,7 @@
             {
               "variant_key": "6820Y1.MS",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 85.0,
               "manufacturer_ref": "6820Y1.MS",
               "gtin": "883295500215"
             }
@@ -59313,8 +59307,7 @@
           "pair_validation": "required"
         },
         "missing": [
-          "mounting_system",
-          "brake_width_mm"
+          "mounting_system"
         ]
       },
       "variants": [
@@ -59326,7 +59319,7 @@
           "gtin": "883295500215",
           "size_label": "85MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 85.0,
           "color": "BLACK-FLO-RED",
           "attributes": {
             "Size": "85MM",
@@ -59541,7 +59534,7 @@
             {
               "variant_key": "6820Y1.MB",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 90.0,
               "manufacturer_ref": "6820Y1.MB",
               "gtin": "883295500222"
             }
@@ -59634,8 +59627,7 @@
           "pair_validation": "required"
         },
         "missing": [
-          "mounting_system",
-          "brake_width_mm"
+          "mounting_system"
         ]
       },
       "variants": [
@@ -59647,7 +59639,7 @@
           "gtin": "883295500222",
           "size_label": "90MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 90.0,
           "color": "BLACK",
           "attributes": {
             "Size": "90MM",
@@ -59862,7 +59854,7 @@
             {
               "variant_key": "6920Y1.MS",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 85.0,
               "manufacturer_ref": "6920Y1.MS",
               "gtin": "883295500239"
             }
@@ -59950,8 +59942,7 @@
           "pair_validation": "required"
         },
         "missing": [
-          "mounting_system",
-          "brake_width_mm"
+          "mounting_system"
         ]
       },
       "variants": [
@@ -59963,7 +59954,7 @@
           "gtin": "883295500239",
           "size_label": "85MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 85.0,
           "color": "BLACK-FLO-RED",
           "attributes": {
             "Size": "85MM",
@@ -60168,7 +60159,7 @@
             {
               "variant_key": "6920Y1.MB",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 90.0,
               "manufacturer_ref": "6920Y1.MB",
               "gtin": "883295500246"
             }
@@ -60266,8 +60257,7 @@
           "pair_validation": "required"
         },
         "missing": [
-          "mounting_system",
-          "brake_width_mm"
+          "mounting_system"
         ]
       },
       "variants": [
@@ -60279,7 +60269,7 @@
           "gtin": "883295500246",
           "size_label": "90MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 90.0,
           "color": "BLACK",
           "attributes": {
             "Size": "90MM",
@@ -60495,7 +60485,7 @@
             {
               "variant_key": "7116A1.MS",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 85.0,
               "manufacturer_ref": "7116A1.MS",
               "gtin": "883295506729"
             }
@@ -60578,8 +60568,7 @@
           "pair_validation": "required"
         },
         "missing": [
-          "mounting_system",
-          "brake_width_mm"
+          "mounting_system"
         ]
       },
       "variants": [
@@ -60591,7 +60580,7 @@
           "gtin": "883295506729",
           "size_label": "85 mm",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 85.0,
           "color": "BLACK-FLO-RED",
           "attributes": {
             "Color": "BLACK-FLO-RED",
@@ -60793,7 +60782,7 @@
             {
               "variant_key": "7120Z1.MS",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 85.0,
               "manufacturer_ref": "7120Z1.MS",
               "gtin": "883295502646"
             }
@@ -60881,8 +60870,7 @@
           "pair_validation": "required"
         },
         "missing": [
-          "mounting_system",
-          "brake_width_mm"
+          "mounting_system"
         ]
       },
       "variants": [
@@ -60894,7 +60882,7 @@
           "gtin": "883295502646",
           "size_label": "85 mm",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 85.0,
           "color": "BLACK-FLO-RED",
           "attributes": {
             "Color": "BLACK-FLO-RED",
@@ -61092,7 +61080,7 @@
             {
               "variant_key": "7120Z1.CW",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 85.0,
               "manufacturer_ref": "7120Z1.CW",
               "gtin": "883295504015"
             }
@@ -61157,8 +61145,7 @@
         },
         "missing": [
           "boot_compatibility_raw",
-          "mounting_system",
-          "brake_width_mm"
+          "mounting_system"
         ]
       },
       "variants": [
@@ -61170,7 +61157,7 @@
           "gtin": "883295504015",
           "size_label": "85MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 85.0,
           "color": null,
           "attributes": {
             "Size": "85MM"
@@ -61356,7 +61343,7 @@
             {
               "variant_key": "7130Z1.MS",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 85.0,
               "manufacturer_ref": "7130Z1.MS",
               "gtin": "883295502653"
             }
@@ -61444,8 +61431,7 @@
           "pair_validation": "required"
         },
         "missing": [
-          "mounting_system",
-          "brake_width_mm"
+          "mounting_system"
         ]
       },
       "variants": [
@@ -61457,7 +61443,7 @@
           "gtin": "883295502653",
           "size_label": "85 mm",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 85.0,
           "color": "BLACK-FLO-RED",
           "attributes": {
             "Color": "BLACK-FLO-RED",
@@ -61663,7 +61649,7 @@
             {
               "variant_key": "6320Y1.MS",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 85.0,
               "manufacturer_ref": "6320Y1.MS",
               "gtin": "883295500062"
             }
@@ -61751,8 +61737,7 @@
           "pair_validation": "required"
         },
         "missing": [
-          "mounting_system",
-          "brake_width_mm"
+          "mounting_system"
         ]
       },
       "variants": [
@@ -61764,7 +61749,7 @@
           "gtin": "883295500062",
           "size_label": "85MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 85.0,
           "color": "BLACK-FLO-RED",
           "attributes": {
             "Size": "85MM",
@@ -61974,14 +61959,14 @@
             {
               "variant_key": "7610X1MSK",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 90.0,
               "manufacturer_ref": "7610X1MSK",
               "gtin": "880000138312"
             },
             {
               "variant_key": "7610X1MWK",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 105.0,
               "manufacturer_ref": "7610X1MWK",
               "gtin": "880000138329"
             }
@@ -62057,8 +62042,7 @@
           "pair_validation": "required"
         },
         "missing": [
-          "mounting_system",
-          "brake_width_mm"
+          "mounting_system"
         ]
       },
       "variants": [
@@ -62070,7 +62054,7 @@
           "gtin": "880000138312",
           "size_label": "90MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 90.0,
           "color": null,
           "attributes": {
             "Size": "90MM"
@@ -62084,7 +62068,7 @@
           "gtin": "880000138329",
           "size_label": "105MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 105.0,
           "color": null,
           "attributes": {
             "Size": "105MM"
@@ -62298,14 +62282,14 @@
             {
               "variant_key": "7810X1MSK",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 90.0,
               "manufacturer_ref": "7810X1MSK",
               "gtin": "880000138299"
             },
             {
               "variant_key": "7810X1MWK",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 105.0,
               "manufacturer_ref": "7810X1MWK",
               "gtin": "880000138305"
             }
@@ -62381,8 +62365,7 @@
           "pair_validation": "required"
         },
         "missing": [
-          "mounting_system",
-          "brake_width_mm"
+          "mounting_system"
         ]
       },
       "variants": [
@@ -62394,7 +62377,7 @@
           "gtin": "880000138299",
           "size_label": "90MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 90.0,
           "color": null,
           "attributes": {
             "Size": "90MM"
@@ -62408,7 +62391,7 @@
           "gtin": "880000138305",
           "size_label": "105MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 105.0,
           "color": null,
           "attributes": {
             "Size": "105MM"
@@ -63053,14 +63036,14 @@
             {
               "variant_key": "7650Y1.AB",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 125.0,
               "manufacturer_ref": "7650Y1.AB",
               "gtin": "883295500352"
             },
             {
               "variant_key": "7650Y1.AS",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 100.0,
               "manufacturer_ref": "7650Y1.AS",
               "gtin": "883295500369"
             }
@@ -63140,8 +63123,7 @@
         },
         "missing": [
           "boot_compatibility_raw",
-          "mounting_system",
-          "brake_width_mm"
+          "mounting_system"
         ]
       },
       "variants": [
@@ -63153,7 +63135,7 @@
           "gtin": "883295500352",
           "size_label": "125MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 125.0,
           "color": "ANTHRACITE-BLACK",
           "attributes": {
             "Color": "ANTHRACITE-BLACK",
@@ -63168,7 +63150,7 @@
           "gtin": "883295500369",
           "size_label": "100MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 100.0,
           "color": "ANTHRACITE-BLACK",
           "attributes": {
             "Color": "ANTHRACITE-BLACK",
@@ -67410,168 +67392,168 @@
             {
               "variant_key": "7624X1.JA",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 90.0,
               "manufacturer_ref": "7624X1.JA",
               "gtin": "883295407699"
             },
             {
               "variant_key": "7624X1.JB",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 100.0,
               "manufacturer_ref": "7624X1.JB",
               "gtin": "883295407705"
             },
             {
               "variant_key": "7624X1.JC",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 110.0,
               "manufacturer_ref": "7624X1.JC",
               "gtin": "883295407712"
             },
             {
               "variant_key": "7624X1.JD",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 120.0,
               "manufacturer_ref": "7624X1.JD",
               "gtin": "883295407729"
             },
             {
               "variant_key": "7624Y1-AN-11",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 110.0,
               "manufacturer_ref": "7624Y1-AN-11",
               "gtin": null
             },
             {
               "variant_key": "7624Y1-AN-12",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 120.0,
               "manufacturer_ref": "7624Y1-AN-12",
               "gtin": null
             },
             {
               "variant_key": "7624Y1-AN-90",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 90.0,
               "manufacturer_ref": "7624Y1-AN-90",
               "gtin": null
             },
             {
               "variant_key": "7624Y1-BL-10",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 100.0,
               "manufacturer_ref": "7624Y1-BL-10",
               "gtin": null
             },
             {
               "variant_key": "7624Y1-BL-11",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 110.0,
               "manufacturer_ref": "7624Y1-BL-11",
               "gtin": null
             },
             {
               "variant_key": "7624Y1-BL-90",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 90.0,
               "manufacturer_ref": "7624Y1-BL-90",
               "gtin": null
             },
             {
               "variant_key": "7624Y1-DA-10",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 100.0,
               "manufacturer_ref": "7624Y1-DA-10",
               "gtin": null
             },
             {
               "variant_key": "7624Y1-DA-12",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 120.0,
               "manufacturer_ref": "7624Y1-DA-12",
               "gtin": null
             },
             {
               "variant_key": "7624Y1-DA-90",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 90.0,
               "manufacturer_ref": "7624Y1-DA-90",
               "gtin": null
             },
             {
               "variant_key": "7624Y1.GA",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 90.0,
               "manufacturer_ref": "7624Y1.GA",
               "gtin": "883295500758"
             },
             {
               "variant_key": "7624Y1.GB",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 100.0,
               "manufacturer_ref": "7624Y1.GB",
               "gtin": "883295500765"
             },
             {
               "variant_key": "7624Y1.GC",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 110.0,
               "manufacturer_ref": "7624Y1.GC",
               "gtin": "883295500772"
             },
             {
               "variant_key": "7624Y1.GD",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 120.0,
               "manufacturer_ref": "7624Y1.GD",
               "gtin": "883295500789"
             },
             {
               "variant_key": "7624Y1.JK",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 110.0,
               "manufacturer_ref": "7624Y1.JK",
               "gtin": "883295501106"
             },
             {
               "variant_key": "7624Y1.JL",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 100.0,
               "manufacturer_ref": "7624Y1.JL",
               "gtin": "883295500796"
             },
             {
               "variant_key": "7624Y1.JV",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 120.0,
               "manufacturer_ref": "7624Y1.JV",
               "gtin": "883295500451"
             },
             {
               "variant_key": "7624Y1.RA",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 90.0,
               "manufacturer_ref": "7624Y1.RA",
               "gtin": "883295500611"
             },
             {
               "variant_key": "7624Y1.RB",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 100.0,
               "manufacturer_ref": "7624Y1.RB",
               "gtin": "883295500628"
             },
             {
               "variant_key": "7624Y1.RC",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 110.0,
               "manufacturer_ref": "7624Y1.RC",
               "gtin": "883295500635"
             },
             {
               "variant_key": "7624Y1.RD",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 120.0,
               "manufacturer_ref": "7624Y1.RD",
               "gtin": "883295500642"
             }
@@ -67659,8 +67641,7 @@
           "pair_validation": "required"
         },
         "missing": [
-          "mounting_system",
-          "brake_width_mm"
+          "mounting_system"
         ]
       },
       "variants": [
@@ -67672,7 +67653,7 @@
           "gtin": "883295407699",
           "size_label": "90MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 90.0,
           "color": "BLACK-ANTHRACITE",
           "attributes": {
             "Color": "BLACK-ANTHRACITE",
@@ -67687,7 +67668,7 @@
           "gtin": "883295407705",
           "size_label": "100MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 100.0,
           "color": "BLACK-ANTHRACITE",
           "attributes": {
             "Color": "BLACK-ANTHRACITE",
@@ -67702,7 +67683,7 @@
           "gtin": "883295407712",
           "size_label": "110MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 110.0,
           "color": "BLACK-ANTHRACITE",
           "attributes": {
             "Color": "BLACK-ANTHRACITE",
@@ -67717,7 +67698,7 @@
           "gtin": "883295407729",
           "size_label": "120MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 120.0,
           "color": "BLACK-ANTHRACITE",
           "attributes": {
             "Color": "BLACK-ANTHRACITE",
@@ -67732,7 +67713,7 @@
           "gtin": null,
           "size_label": "110MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 110.0,
           "color": "ANTHRACITE-BLACK-WHITE",
           "attributes": {
             "Color": "ANTHRACITE-BLACK-WHITE",
@@ -67747,7 +67728,7 @@
           "gtin": null,
           "size_label": "120MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 120.0,
           "color": "ANTHRACITE-BLACK-WHITE",
           "attributes": {
             "Color": "ANTHRACITE-BLACK-WHITE",
@@ -67762,7 +67743,7 @@
           "gtin": null,
           "size_label": "90MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 90.0,
           "color": "ANTHRACITE-BLACK-WHITE",
           "attributes": {
             "Color": "ANTHRACITE-BLACK-WHITE",
@@ -67777,7 +67758,7 @@
           "gtin": null,
           "size_label": "100MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 100.0,
           "color": "BLACK-PETROL",
           "attributes": {
             "Color": "BLACK-PETROL",
@@ -67792,7 +67773,7 @@
           "gtin": null,
           "size_label": "110MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 110.0,
           "color": "BLACK-PETROL",
           "attributes": {
             "Color": "BLACK-PETROL",
@@ -67807,7 +67788,7 @@
           "gtin": null,
           "size_label": "90MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 90.0,
           "color": "BLACK-PETROL",
           "attributes": {
             "Color": "BLACK-PETROL",
@@ -67822,7 +67803,7 @@
           "gtin": null,
           "size_label": "100MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 100.0,
           "color": "DARK-BLUE-BLACK",
           "attributes": {
             "Color": "DARK-BLUE-BLACK",
@@ -67837,7 +67818,7 @@
           "gtin": null,
           "size_label": "120MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 120.0,
           "color": "DARK-BLUE-BLACK",
           "attributes": {
             "Color": "DARK-BLUE-BLACK",
@@ -67852,7 +67833,7 @@
           "gtin": null,
           "size_label": "90MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 90.0,
           "color": "DARK-BLUE-BLACK",
           "attributes": {
             "Color": "DARK-BLUE-BLACK",
@@ -67867,7 +67848,7 @@
           "gtin": "883295500758",
           "size_label": "90MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 90.0,
           "color": "GRAY-TURQUOISE",
           "attributes": {
             "Color": "GRAY-TURQUOISE",
@@ -67882,7 +67863,7 @@
           "gtin": "883295500765",
           "size_label": "100MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 100.0,
           "color": "GRAY-TURQUOISE",
           "attributes": {
             "Color": "GRAY-TURQUOISE",
@@ -67897,7 +67878,7 @@
           "gtin": "883295500772",
           "size_label": "110MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 110.0,
           "color": "GRAY-TURQUOISE",
           "attributes": {
             "Color": "GRAY-TURQUOISE",
@@ -67912,7 +67893,7 @@
           "gtin": "883295500789",
           "size_label": "120MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 120.0,
           "color": "GRAY-TURQUOISE",
           "attributes": {
             "Color": "GRAY-TURQUOISE",
@@ -67927,7 +67908,7 @@
           "gtin": "883295501106",
           "size_label": "110MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 110.0,
           "color": "DARK-BLUE-BLACK",
           "attributes": {
             "Color": "DARK-BLUE-BLACK",
@@ -67942,7 +67923,7 @@
           "gtin": "883295500796",
           "size_label": "100MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 100.0,
           "color": "ANTHRACITE-BLACK-WHITE",
           "attributes": {
             "Color": "ANTHRACITE-BLACK-WHITE",
@@ -67957,7 +67938,7 @@
           "gtin": "883295500451",
           "size_label": "120MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 120.0,
           "color": "BLACK-PETROL",
           "attributes": {
             "Color": "BLACK-PETROL",
@@ -67972,7 +67953,7 @@
           "gtin": "883295500611",
           "size_label": "90MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 90.0,
           "color": "ANTHRACITE-RED",
           "attributes": {
             "Color": "ANTHRACITE-RED",
@@ -67987,7 +67968,7 @@
           "gtin": "883295500628",
           "size_label": "100MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 100.0,
           "color": "ANTHRACITE-RED",
           "attributes": {
             "Color": "ANTHRACITE-RED",
@@ -68002,7 +67983,7 @@
           "gtin": "883295500635",
           "size_label": "110MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 110.0,
           "color": "ANTHRACITE-RED",
           "attributes": {
             "Color": "ANTHRACITE-RED",
@@ -68017,7 +67998,7 @@
           "gtin": "883295500642",
           "size_label": "120MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 120.0,
           "color": "ANTHRACITE-RED",
           "attributes": {
             "Color": "ANTHRACITE-RED",
@@ -68244,21 +68225,21 @@
             {
               "variant_key": "7924Y1.JB",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 120.0,
               "manufacturer_ref": "7924Y1.JB",
               "gtin": "883295500512"
             },
             {
               "variant_key": "7924Y1.JS",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 90.0,
               "manufacturer_ref": "7924Y1.JS",
               "gtin": "883295500505"
             },
             {
               "variant_key": "7924Y1.JV",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 110.0,
               "manufacturer_ref": "7924Y1.JV",
               "gtin": "883295500529"
             }
@@ -68346,8 +68327,7 @@
           "pair_validation": "required"
         },
         "missing": [
-          "mounting_system",
-          "brake_width_mm"
+          "mounting_system"
         ]
       },
       "variants": [
@@ -68359,7 +68339,7 @@
           "gtin": "883295500512",
           "size_label": "120MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 120.0,
           "color": "BLACK",
           "attributes": {
             "Size": "120MM",
@@ -68374,7 +68354,7 @@
           "gtin": "883295500505",
           "size_label": "90MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 90.0,
           "color": "BLACK",
           "attributes": {
             "Size": "90MM",
@@ -68389,7 +68369,7 @@
           "gtin": "883295500529",
           "size_label": "110MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 110.0,
           "color": "BLACK",
           "attributes": {
             "Size": "110MM",
@@ -68642,21 +68622,21 @@
             {
               "variant_key": "7625Z1.OA",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 90.0,
               "manufacturer_ref": "7625Z1.OA",
               "gtin": "883295503124"
             },
             {
               "variant_key": "7625Z1.OB",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 105.0,
               "manufacturer_ref": "7625Z1.OB",
               "gtin": "883295503131"
             },
             {
               "variant_key": "7625Z1.OD",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 120.0,
               "manufacturer_ref": "7625Z1.OD",
               "gtin": "883295503148"
             }
@@ -68779,8 +68759,7 @@
           "pair_validation": "required"
         },
         "missing": [
-          "mounting_system",
-          "brake_width_mm"
+          "mounting_system"
         ]
       },
       "variants": [
@@ -68792,7 +68771,7 @@
           "gtin": "883295503124",
           "size_label": "90MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 90.0,
           "color": "BLACK-ORANGE",
           "attributes": {
             "Size": "90MM",
@@ -68807,7 +68786,7 @@
           "gtin": "883295503131",
           "size_label": "105MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 105.0,
           "color": "BLACK-ORANGE",
           "attributes": {
             "Size": "105MM",
@@ -68822,7 +68801,7 @@
           "gtin": "883295503148",
           "size_label": "120MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 120.0,
           "color": "BLACK-ORANGE",
           "attributes": {
             "Size": "120MM",
@@ -70656,63 +70635,63 @@
             {
               "variant_key": "7424Y1.PA",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 90.0,
               "manufacturer_ref": "7424Y1.PA",
               "gtin": "883295500543"
             },
             {
               "variant_key": "7424Y1.PB",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 100.0,
               "manufacturer_ref": "7424Y1.PB",
               "gtin": "883295500550"
             },
             {
               "variant_key": "7424Y1.PC",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 110.0,
               "manufacturer_ref": "7424Y1.PC",
               "gtin": "883295500567"
             },
             {
               "variant_key": "7424Y1.TA",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 90.0,
               "manufacturer_ref": "7424Y1.TA",
               "gtin": "883295500321"
             },
             {
               "variant_key": "7424Y1.TB",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 100.0,
               "manufacturer_ref": "7424Y1.TB",
               "gtin": "883295500338"
             },
             {
               "variant_key": "7424Y1.TC",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 110.0,
               "manufacturer_ref": "7424Y1.TC",
               "gtin": "883295500345"
             },
             {
               "variant_key": "7424Z1.YA",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 90.0,
               "manufacturer_ref": "7424Z1.YA",
               "gtin": "883295503094"
             },
             {
               "variant_key": "7424Z1.YB",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 100.0,
               "manufacturer_ref": "7424Z1.YB",
               "gtin": "883295503100"
             },
             {
               "variant_key": "7424Z1.YC",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 110.0,
               "manufacturer_ref": "7424Z1.YC",
               "gtin": "883295503117"
             }
@@ -70800,8 +70779,7 @@
           "pair_validation": "required"
         },
         "missing": [
-          "mounting_system",
-          "brake_width_mm"
+          "mounting_system"
         ]
       },
       "variants": [
@@ -70813,7 +70791,7 @@
           "gtin": "883295500543",
           "size_label": "90MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 90.0,
           "color": "BLACK-TEAL",
           "attributes": {
             "Color": "BLACK-TEAL",
@@ -70828,7 +70806,7 @@
           "gtin": "883295500550",
           "size_label": "100MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 100.0,
           "color": "BLACK-TEAL",
           "attributes": {
             "Color": "BLACK-TEAL",
@@ -70843,7 +70821,7 @@
           "gtin": "883295500567",
           "size_label": "110MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 110.0,
           "color": "BLACK-TEAL",
           "attributes": {
             "Color": "BLACK-TEAL",
@@ -70858,7 +70836,7 @@
           "gtin": "883295500321",
           "size_label": "90MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 90.0,
           "color": "BLACK-TAN",
           "attributes": {
             "Color": "BLACK-TAN",
@@ -70873,7 +70851,7 @@
           "gtin": "883295500338",
           "size_label": "100MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 100.0,
           "color": "BLACK-TAN",
           "attributes": {
             "Color": "BLACK-TAN",
@@ -70888,7 +70866,7 @@
           "gtin": "883295500345",
           "size_label": "110MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 110.0,
           "color": "BLACK-TAN",
           "attributes": {
             "Color": "BLACK-TAN",
@@ -70903,7 +70881,7 @@
           "gtin": "883295503094",
           "size_label": "90MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 90.0,
           "color": "BLACK-YELLOW",
           "attributes": {
             "Color": "BLACK-YELLOW",
@@ -70918,7 +70896,7 @@
           "gtin": "883295503100",
           "size_label": "100MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 100.0,
           "color": "BLACK-YELLOW",
           "attributes": {
             "Color": "BLACK-YELLOW",
@@ -70933,7 +70911,7 @@
           "gtin": "883295503117",
           "size_label": "110MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 110.0,
           "color": "BLACK-YELLOW",
           "attributes": {
             "Color": "BLACK-YELLOW",
@@ -71347,126 +71325,126 @@
             {
               "variant_key": "7424A1.HA",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 90.0,
               "manufacturer_ref": "7424A1.HA",
               "gtin": "883295504374"
             },
             {
               "variant_key": "7424A1.HB",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 100.0,
               "manufacturer_ref": "7424A1.HB",
               "gtin": "883295504381"
             },
             {
               "variant_key": "7424A1.HC",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 110.0,
               "manufacturer_ref": "7424A1.HC",
               "gtin": "883295504398"
             },
             {
               "variant_key": "7424A1.PA",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 90.0,
               "manufacturer_ref": "7424A1.PA",
               "gtin": "883295504404"
             },
             {
               "variant_key": "7424A1.PB",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 100.0,
               "manufacturer_ref": "7424A1.PB",
               "gtin": "883295504411"
             },
             {
               "variant_key": "7424A1.PC",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 110.0,
               "manufacturer_ref": "7424A1.PC",
               "gtin": "883295504428"
             },
             {
               "variant_key": "7424A1.SA",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 90.0,
               "manufacturer_ref": "7424A1.SA",
               "gtin": "883295504152"
             },
             {
               "variant_key": "7424A1.SB",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 100.0,
               "manufacturer_ref": "7424A1.SB",
               "gtin": "883295504169"
             },
             {
               "variant_key": "7424A1.SC",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 110.0,
               "manufacturer_ref": "7424A1.SC",
               "gtin": "883295504176"
             },
             {
               "variant_key": "7424V1.MA",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 90.0,
               "manufacturer_ref": "7424V1.MA",
               "gtin": "883295402618"
             },
             {
               "variant_key": "7424V1.MB",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 100.0,
               "manufacturer_ref": "7424V1.MB",
               "gtin": "883295402625"
             },
             {
               "variant_key": "7424V1.MC",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 110.0,
               "manufacturer_ref": "7424V1.MC",
               "gtin": "883295402632"
             },
             {
               "variant_key": "7424V1.MD",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 90.0,
               "manufacturer_ref": "7424V1.MD",
               "gtin": "883295402724"
             },
             {
               "variant_key": "7424V1.ME",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 100.0,
               "manufacturer_ref": "7424V1.ME",
               "gtin": "883295402731"
             },
             {
               "variant_key": "7424V1.MF",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 110.0,
               "manufacturer_ref": "7424V1.MF",
               "gtin": "883295402748"
             },
             {
               "variant_key": "7424Z1.GA",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 90.0,
               "manufacturer_ref": "7424Z1.GA",
               "gtin": "883295503810"
             },
             {
               "variant_key": "7424Z1.GB",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 100.0,
               "manufacturer_ref": "7424Z1.GB",
               "gtin": "883295503827"
             },
             {
               "variant_key": "7424Z1.GC",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 110.0,
               "manufacturer_ref": "7424Z1.GC",
               "gtin": "883295503834"
             }
@@ -71569,8 +71547,7 @@
           "pair_validation": "required"
         },
         "missing": [
-          "mounting_system",
-          "brake_width_mm"
+          "mounting_system"
         ]
       },
       "variants": [
@@ -71582,7 +71559,7 @@
           "gtin": "883295504374",
           "size_label": "90MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 90.0,
           "color": "LIGHT-BLUE-BLACK",
           "attributes": {
             "Color": "LIGHT-BLUE-BLACK",
@@ -71597,7 +71574,7 @@
           "gtin": "883295504381",
           "size_label": "100MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 100.0,
           "color": "LIGHT-BLUE-BLACK",
           "attributes": {
             "Color": "LIGHT-BLUE-BLACK",
@@ -71612,7 +71589,7 @@
           "gtin": "883295504398",
           "size_label": "110MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 110.0,
           "color": "LIGHT-BLUE-BLACK",
           "attributes": {
             "Color": "LIGHT-BLUE-BLACK",
@@ -71627,7 +71604,7 @@
           "gtin": "883295504404",
           "size_label": "90MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 90.0,
           "color": "ROSE-BLACK",
           "attributes": {
             "Color": "ROSE-BLACK",
@@ -71642,7 +71619,7 @@
           "gtin": "883295504411",
           "size_label": "100MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 100.0,
           "color": "ROSE-BLACK",
           "attributes": {
             "Color": "ROSE-BLACK",
@@ -71657,7 +71634,7 @@
           "gtin": "883295504428",
           "size_label": "110MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 110.0,
           "color": "ROSE-BLACK",
           "attributes": {
             "Color": "ROSE-BLACK",
@@ -71672,7 +71649,7 @@
           "gtin": "883295504152",
           "size_label": "90MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 90.0,
           "color": "SAND-BLACK",
           "attributes": {
             "Color": "SAND-BLACK",
@@ -71687,7 +71664,7 @@
           "gtin": "883295504169",
           "size_label": "100MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 100.0,
           "color": "SAND-BLACK",
           "attributes": {
             "Color": "SAND-BLACK",
@@ -71702,7 +71679,7 @@
           "gtin": "883295504176",
           "size_label": "110MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 110.0,
           "color": "SAND-BLACK",
           "attributes": {
             "Color": "SAND-BLACK",
@@ -71717,7 +71694,7 @@
           "gtin": "883295402618",
           "size_label": "90MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 90.0,
           "color": "BLACK",
           "attributes": {
             "Color": "BLACK",
@@ -71732,7 +71709,7 @@
           "gtin": "883295402625",
           "size_label": "100MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 100.0,
           "color": "BLACK",
           "attributes": {
             "Color": "BLACK",
@@ -71747,7 +71724,7 @@
           "gtin": "883295402632",
           "size_label": "110MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 110.0,
           "color": "BLACK",
           "attributes": {
             "Color": "BLACK",
@@ -71762,7 +71739,7 @@
           "gtin": "883295402724",
           "size_label": "90MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 90.0,
           "color": "WHITE",
           "attributes": {
             "Color": "WHITE",
@@ -71777,7 +71754,7 @@
           "gtin": "883295402731",
           "size_label": "100MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 100.0,
           "color": "WHITE",
           "attributes": {
             "Color": "WHITE",
@@ -71792,7 +71769,7 @@
           "gtin": "883295402748",
           "size_label": "110MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 110.0,
           "color": "WHITE",
           "attributes": {
             "Color": "WHITE",
@@ -71807,7 +71784,7 @@
           "gtin": "883295503810",
           "size_label": "90MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 90.0,
           "color": "GRAY-PURPLE",
           "attributes": {
             "Color": "GRAY-PURPLE",
@@ -71822,7 +71799,7 @@
           "gtin": "883295503827",
           "size_label": "100MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 100.0,
           "color": "GRAY-PURPLE",
           "attributes": {
             "Color": "GRAY-PURPLE",
@@ -71837,7 +71814,7 @@
           "gtin": "883295503834",
           "size_label": "110MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 110.0,
           "color": "GRAY-PURPLE",
           "attributes": {
             "Color": "GRAY-PURPLE",
@@ -72092,28 +72069,28 @@
             {
               "variant_key": "6720S1.MB",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 90.0,
               "manufacturer_ref": "6720S1.MB",
               "gtin": "883295301720"
             },
             {
               "variant_key": "6720S1.MD",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 110.0,
               "manufacturer_ref": "6720S1.MD",
               "gtin": "883295303595"
             },
             {
               "variant_key": "6720T1.MA",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 90.0,
               "manufacturer_ref": "6720T1.MA",
               "gtin": "883295307104"
             },
             {
               "variant_key": "6720T1.MC",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 110.0,
               "manufacturer_ref": "6720T1.MC",
               "gtin": "883295307111"
             }
@@ -72178,8 +72155,7 @@
         },
         "missing": [
           "boot_compatibility_raw",
-          "mounting_system",
-          "brake_width_mm"
+          "mounting_system"
         ]
       },
       "variants": [
@@ -72191,7 +72167,7 @@
           "gtin": "883295301720",
           "size_label": "90 MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 90.0,
           "color": "WHITE",
           "attributes": {
             "Color": "WHITE",
@@ -72206,7 +72182,7 @@
           "gtin": "883295303595",
           "size_label": "110 MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 110.0,
           "color": "WHITE",
           "attributes": {
             "Color": "WHITE",
@@ -72221,7 +72197,7 @@
           "gtin": "883295307104",
           "size_label": "90 MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 90.0,
           "color": "BLACK",
           "attributes": {
             "Color": "BLACK",
@@ -72236,7 +72212,7 @@
           "gtin": "883295307111",
           "size_label": "110 MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 110.0,
           "color": "BLACK",
           "attributes": {
             "Color": "BLACK",
@@ -72653,7 +72629,7 @@
             {
               "variant_key": "7736W1.MS",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 90.0,
               "manufacturer_ref": "7736W1.MS",
               "gtin": "883295406340"
             }
@@ -72692,8 +72668,7 @@
           "boot_compatibility_raw",
           "mounting_system",
           "bsl_mm_min",
-          "bsl_mm_max",
-          "brake_width_mm"
+          "bsl_mm_max"
         ]
       },
       "variants": [
@@ -72705,7 +72680,7 @@
           "gtin": "883295406340",
           "size_label": "90 MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 90.0,
           "color": null,
           "attributes": {
             "Size": "90 MM"
@@ -72905,7 +72880,7 @@
             {
               "variant_key": "7120T1.NG",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 85.0,
               "manufacturer_ref": "7120T1.NG",
               "gtin": "883295400386"
             }
@@ -72970,8 +72945,7 @@
         },
         "missing": [
           "boot_compatibility_raw",
-          "mounting_system",
-          "brake_width_mm"
+          "mounting_system"
         ]
       },
       "variants": [
@@ -72983,7 +72957,7 @@
           "gtin": "883295400386",
           "size_label": "85MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 85.0,
           "color": null,
           "attributes": {
             "Size": "85MM"
@@ -73156,7 +73130,7 @@
             {
               "variant_key": "6320U1.MS",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 85.0,
               "manufacturer_ref": "6320U1.MS",
               "gtin": "883295308965"
             }
@@ -73206,8 +73180,7 @@
         },
         "missing": [
           "boot_compatibility_raw",
-          "mounting_system",
-          "brake_width_mm"
+          "mounting_system"
         ]
       },
       "variants": [
@@ -73219,7 +73192,7 @@
           "gtin": "883295308965",
           "size_label": "85MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 85.0,
           "color": null,
           "attributes": {
             "Size": "85MM"
@@ -73380,7 +73353,7 @@
             {
               "variant_key": "7130U1.MX",
               "length_cm": null,
-              "brake_width_mm": null,
+              "brake_width_mm": 85.0,
               "manufacturer_ref": "7130U1.MX",
               "gtin": "883295308804"
             }
@@ -73435,8 +73408,7 @@
         },
         "missing": [
           "boot_compatibility_raw",
-          "mounting_system",
-          "brake_width_mm"
+          "mounting_system"
         ]
       },
       "variants": [
@@ -73448,7 +73420,7 @@
           "gtin": "883295308804",
           "size_label": "85MM",
           "length_cm": null,
-          "brake_width_mm": null,
+          "brake_width_mm": 85.0,
           "color": null,
           "attributes": {
             "Size": "85MM"

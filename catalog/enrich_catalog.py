@@ -78,6 +78,7 @@ def extract(content, product, source_url):
     # SFCC encodes the actual product's season in its analytics item_category5.
     decoded = content.replace('\\x7b', '{').replace('\\x7d', '}').replace('\\"', '"').replace('\\/', '/').replace("\\'", "'")
     decoded = re.sub(r'\\([^"\\/bfnrtu])', r'\1', decoded)
+    selected_sizes = {}
     for block in re.findall(r'\{[^{}]*"item_id"[^{}]*\}', decoded):
         try:
             item = json.loads(block)
@@ -86,6 +87,9 @@ def extract(content, product, source_url):
         if product['manufacturer_ref'] not in (item.get('item_id'), item.get('item_sku')):
             continue
         add_season(item.get('item_category5', ''), 'item_category5: ' + item.get('item_category5', ''))
+        size = str(item.get('item_size_id') or item.get('item_variant') or '')
+        if item.get('item_sku') and re.fullmatch(r'\d+(?:\.\d+)?', size):
+            selected_sizes[item['item_sku']] = 'size:' + size
 
     def add_offers(node, key):
         raw = node.get('offers', [])
@@ -107,6 +111,7 @@ def extract(content, product, source_url):
     else:
         # An SFCC page offer describes the selected SKU, never every length.
         key = str(main.get('sku') or '')
+        key = selected_sizes.get(key, key)
         if key == product['manufacturer_ref']:
             key = ''
         add_offers(main, key)
@@ -262,6 +267,14 @@ def enrich(database, french=False, refresh=False):
                     c.execute('UPDATE products SET season=? WHERE id=?', (latest_season, p['id']))
                 specs = [dict(s) for s in c.execute('SELECT label,value,source_url FROM specifications WHERE product_id=?', (p['id'],))]
                 variants = [dict(v) for v in c.execute('SELECT * FROM variants WHERE product_id=?', (p['id'],))]
+                if p['kind'] == 'binding':
+                    for variant in variants:
+                        attrs = json.loads(variant['attributes_json'])
+                        raw = attrs.get('Brake Width') or attrs.get('Size') or variant['size_label'] or ''
+                        match = re.fullmatch(r'(\d+(?:\.\d+)?)\s*mm', raw, re.I)
+                        if match and not variant['brake_width_mm']:
+                            variant['brake_width_mm'] = float(match[1])
+                            c.execute('UPDATE variants SET brake_width_mm=? WHERE id=?', (variant['brake_width_mm'], variant['id']))
                 data, missing = profile(p, specs, variants)
                 c.execute('INSERT OR REPLACE INTO recommendation_profiles VALUES(?,?,?,?)', (p['id'], json.dumps(data, ensure_ascii=False), json.dumps(missing), now()))
                 if i % 25 == 0:

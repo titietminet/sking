@@ -1,36 +1,70 @@
+import asyncio
+import contextlib
+import os
+from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI
-from pydantic import BaseModel, Field
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, ConfigDict, Field
+from .engine import RecommendationEngine, POLICY_VERSION
+from .learning import PreferenceLearner
 
-from .model import load_catalog, load_model, recommend
+learner = PreferenceLearner(os.environ.get('SKING_STATE_DIR', Path(__file__).resolve().parents[1] / 'var'))
+engine = RecommendationEngine(learner=learner)
 
-app = FastAPI(title="Sking Recommendation API", version="1.0.0")
-model = load_model()
-catalog = load_catalog()
+
+@asynccontextmanager
+async def lifespan(app):
+    async def training_loop():
+        while True:
+            await asyncio.to_thread(learner.maybe_train)
+            await asyncio.sleep(3600)
+    task = asyncio.create_task(training_loop())
+    yield
+    task.cancel()
+    with contextlib.suppress(asyncio.CancelledError):
+        await task
+
+
+app = FastAPI(title='Sking Catalogue Recommendations', version='2.0.0', lifespan=lifespan)
 
 
 class SkiProfile(BaseModel):
-    taille_cm: float = Field(ge=130, le=220)
-    poids_kg: float = Field(ge=35, le=180)
-    niveau: int = Field(ge=1, le=3)
-    style: Literal["piste", "all_mountain", "freeride"]
-    budget: float = Field(ge=0, le=10000)
+    model_config = ConfigDict(allow_inf_nan=False, extra='forbid')
+    adulte: Literal[True]
+    taille_cm: float = Field(ge=140, le=210)
+    poids_kg: float = Field(ge=40, le=150)
+    niveau: int = Field(ge=1, le=4)
+    style: Literal['piste', 'all_mountain', 'freeride']
+    budget: float = Field(ge=100, le=10000)
+    rythme: Literal['tranquille', 'equilibre', 'sportif'] = 'equilibre'
+    norme_semelle: Literal['unknown', 'alpine', 'gripwalk', 'touring'] = 'unknown'
+    semelle_mm: float | None = Field(default=None, ge=200, le=400)
+    din: float | None = Field(default=None, ge=.5, le=20)
 
 
-@app.get("/health")
-def health() -> dict[str, str]:
-    return {"status": "ok", "model": "lightgbm"}
+class Feedback(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    token: str = Field(min_length=50, max_length=4096)
+    rating: Literal[0, 1]
+    consent: Literal[True]
 
 
-@app.post("/recommendations")
-def recommendations(profile: SkiProfile) -> dict:
-    return recommend(
-        model=model,
-        catalog=catalog,
-        height_cm=profile.taille_cm,
-        weight_kg=profile.poids_kg,
-        level=profile.niveau,
-        style=profile.style,
-        budget=profile.budget,
-    )
+@app.get('/health')
+def health():
+    return {'status': 'ok', 'policy_version': POLICY_VERSION, 'catalogue_products': len(engine.products()), 'learning_active': learner.active}
+
+
+@app.post('/recommendations')
+def recommendations(profile: SkiProfile):
+    return engine.recommend(profile.model_dump())
+
+
+@app.post('/feedback')
+def feedback(event: Feedback):
+    try:
+        status = learner.feedback(event.token, event.rating)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    return {'saved': True, 'learning': status}

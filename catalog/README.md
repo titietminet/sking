@@ -120,8 +120,12 @@ les variantes réellement achetables avec leur meilleur prix EUR et les champs
 techniques disponibles. Le lecteur exige que l'offre vise la variante exacte,
 exclut les offres périmées et n'attribue jamais le stock d'une longueur à une
 autre. Il retourne aussi les champs manquants et `requires_pair_validation`.
-Le modèle LightGBM du prototype utilise encore ses cinq exemples. Cette
-préparation de la base ne modifie pas son entraînement ni son classement.
+Le moteur de `service/engine.py` exploite désormais le snapshot JSON de cette
+base avec des contraintes supplémentaires. Il exige notamment un patin documenté
+pour la longueur et des compatibilités publiées pour la fixation. Le lecteur
+SQLite ci-dessus reste un outil d’inspection des données disponibles, pas une
+validation de couple. Voir le README du dépôt pour le moteur et l’apprentissage
+sur des avis volontaires.
 
 Avant de recommander un ensemble, il faudra valider le montage (ski nu, plaque,
 rail ou système propriétaire), le contenu du pack pour éviter de compter deux
@@ -148,11 +152,10 @@ la version en ligne à jour.
 docker compose up -d --build --wait
 ```
 
-Le Compose versionné à la racine du dépôt lance aussi le service Python du
-prototype sur un réseau interne, sans port public. Son image entraîne le modèle
-synthétique existant pendant la construction. Cette opération garantit le
-fonctionnement du prototype ; elle ne valide pas la qualité de ses conseils.
-Le frontend attend que ce service soit sain avant de démarrer.
+Le Compose versionné lance aussi le service Python sur un réseau interne,
+sans port public. Il utilise le même snapshot JSON que le catalogue. Aucun
+modèle synthétique n’est entraîné pendant la construction. Le frontend attend
+que ce service soit sain avant de démarrer.
 
 Ouvrir `data/catalog.sqlite3` dans un client SQLite, puis exécuter ces requêtes.
 

@@ -459,7 +459,7 @@ def parse_product(content, url, source):
                        for option in variant.get('option_values', [])}
             size = options.get('Size') or options.get('Length')
             length = re.fullmatch(r'(\d+(?:\.\d+)?)\s*(?:cm)?', size or '', re.I)
-            brake = re.fullmatch(r'(\d+(?:\.\d+)?)\s*MM', options.get('Brake Width', ''), re.I)
+            brake = re.fullmatch(r'(\d+(?:\.\d+)?)\s*MM', options.get('Brake Width') or (size if kind == 'binding' else '') or '', re.I)
             variants.append({'key': str(variant['sku']), 'ref': variant['sku'], 'gtin': variant.get('upc'),
                              'size': size, 'length': float(length.group(1)) if kind == 'ski' and length else None,
                              'brake': float(brake.group(1)) if brake else None, 'color': options.get('Color'),

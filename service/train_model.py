@@ -1,10 +1,10 @@
-from .model import train_and_save
+"""Evaluate voluntary real feedback; no synthetic training examples are created."""
+import json
+import os
+from pathlib import Path
+from .learning import PreferenceLearner
 
 
 if __name__ == "__main__":
-    metrics = train_and_save()
-    print("Évaluation sur données synthétiques uniquement :")
-    print(f"Erreur absolue moyenne (test) : {metrics['test_mae_cm']} cm")
-    print(f"Erreur absolue moyenne (validation croisée) : {metrics['cross_validation_mae_cm']} cm")
-    print(f"Écart-type en validation croisée : {metrics['cross_validation_std_cm']} cm")
-    print(f"Modèle entraîné sur {metrics['dataset_size']} profils synthétiques.")
+    learner = PreferenceLearner(os.environ.get('SKING_STATE_DIR', Path(__file__).resolve().parents[1] / 'var'))
+    print(json.dumps(learner.train(), ensure_ascii=False, indent=2))

@@ -7,9 +7,28 @@ from pathlib import Path
 
 from enrich_catalog import ROOT, extract, money, profile, season
 from recommendation_data import load_candidates
+from unittest.mock import patch
+from import_catalog import parse_product
 
 
 class EnrichmentTests(unittest.TestCase):
+    def test_selected_ski_offer_maps_only_to_published_size(self):
+        data = {'@type': 'Product', 'sku': 'RA123174', 'name': 'Ski', 'offers': {
+            'price': '400', 'priceCurrency': 'EUR', 'availability': 'https://schema.org/InStock'}}
+        content = '<script type="application/ld+json">' + json.dumps(data) + '</script>'
+        content += '<script>{"item_id":"RA123","item_sku":"RA123174","item_size_id":"174","item_category5":"Fall Winter 26/27"}</script>'
+        offers, _ = extract(content, {'brand': 'Rossignol', 'season': None, 'manufacturer_ref': 'RA123'}, 'https://example.com/fr-fr/ski')
+        self.assertEqual([o['variant_key'] for o in offers], ['size:174'])
+
+    def test_binding_size_in_millimetres_is_a_brake_width(self):
+        data = {'@type': 'ProductGroup', 'productGroupID': '7424V1', 'name': 'Marker Squire 11 Bindings'}
+        content = '<script type="application/ld+json">' + json.dumps(data) + '</script>'
+        nuxt = {'bcProduct': {'variants': [{'sku': '7424V1.MA', 'option_values': [
+            {'option_display_name': 'Size', 'values': [{'label': '90MM'}]}]}]}}
+        with patch('import_catalog.nuxt_product', return_value=nuxt):
+            product = parse_product(content, 'https://example.com/p/squire', ('mdv', 'Marker', 'https://example.com', '/'))
+        self.assertEqual(product['variants'][0]['brake'], 90)
+
     def test_seasons_and_analytics_belong_to_the_product(self):
         product = {'brand': 'Rossignol', 'season': None, 'manufacturer_ref': 'RA123'}
         # SFCC escapes JS apostrophes, JSON quotes, and braces.

@@ -1,13 +1,12 @@
 FROM python:3.12-slim
 WORKDIR /app
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 OMP_NUM_THREADS=1
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 OMP_NUM_THREADS=1 SKING_STATE_DIR=/data
 RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 && rm -rf /var/lib/apt/lists/*
 COPY service/requirements.txt ./service/requirements.txt
 RUN pip install --no-cache-dir -r service/requirements.txt
 COPY service ./service
-COPY src/data/catalogue.json ./src/data/catalogue.json
-# The existing prototype deliberately trains on synthetic data, not field tests.
-RUN python -m service.train_model && useradd --system --uid 10001 sking
+COPY catalog/data/catalog.json ./catalog/data/catalog.json
+RUN useradd --system --uid 10001 sking && mkdir /data && chown sking /data
 USER sking
 EXPOSE 8000
 HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=3 \

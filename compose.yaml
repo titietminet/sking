@@ -25,6 +25,8 @@ services:
       context: .
       dockerfile: service/Dockerfile
     restart: unless-stopped
+    volumes:
+      - recommendation_state:/data
     networks:
       - application
     labels:
@@ -35,3 +37,6 @@ networks:
     internal: true
   proxy:
     external: true
+
+volumes:
+  recommendation_state:
