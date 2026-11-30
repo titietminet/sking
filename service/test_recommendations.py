@@ -80,7 +80,37 @@ class EngineTests(unittest.TestCase):
                 self.assertEqual(result['recommendations'][0]['binding']['manufacturer_ref'], expected)
 
     def test_whole_duo_must_fit_budget(self):
-        self.assertEqual(self.run_engine(profile=dict(PROFILE, budget=500))['recommendations'], [])
+        result = self.run_engine(profile=dict(PROFILE, budget=500))
+        self.assertEqual(result['recommendations'], [])
+        self.assertIn('580,00 €', result['message'])
+
+    def test_piste_excludes_freeride_binding_even_when_cheaper(self):
+        ski = product('ski')
+        ski['specifications'].append({'label': 'Best For', 'value': 'Piste'})
+        freeride = product('binding')
+        freeride['specifications'].append({'label': 'Category - Bindings', 'value': 'Freeride'})
+        all_mountain = product('binding')
+        all_mountain.update(id=3, manufacturer_ref='6520T1')
+        all_mountain['specifications'].append({'label': 'Category - Bindings', 'value': 'All Mountain'})
+        all_mountain['offers'][0]['price_minor'] = 20000
+        profile = dict(PROFILE, style='piste')
+        self.assertEqual(self.run_engine(ski=ski, binding=freeride, profile=profile)["recommendations"], [])
+        result = self.run_engine(ski=ski, binding=freeride, profile=profile, extra_bindings=[all_mountain])
+        self.assertEqual(result['recommendations'][0]['binding']['manufacturer_ref'], '6520T1')
+
+    def test_reviewed_pack_uses_one_price_and_checks_boot(self):
+        ski = product('ski')
+        ski.update(brand='Völkl', manufacturer_ref='V2611028')
+        key = 'V2611028.010.168'
+        ski['variants'][0].update(variant_key=key, length_cm=168, attributes={'Binding': 'VMOTION 11'})
+        ski['recommendation']['attributes']['variants'] = [{'variant_key': key, 'waist_mm': 76}]
+        ski['offers'][0].update(variant_key=key, price_minor=52000)
+        ski['specifications'].append({'label': 'Best For', 'value': 'Piste'})
+        profile = dict(PROFILE, style='piste', budget=650)
+        result = self.run_engine(ski=ski, profile=profile)['recommendations'][0]
+        self.assertEqual((result['price_scope'], result['total_price_minor']), ('pack', 52000))
+        self.assertIsNone(result['binding']['price_minor'])
+        self.assertEqual(self.run_engine(ski=ski, profile=dict(profile, semelle_mm=250))['recommendations'], [])
 
     def test_unknown_boots_only_return_ski_and_never_claim_duo_price(self):
         r = self.run_engine(profile=dict(PROFILE, norme_semelle='unknown', semelle_mm=None))

@@ -5,10 +5,10 @@ import Link from "next/link";
 import ProductImage from "./catalogue/product-image";
 
 type Profile = { level: string; terrain: string; height: string; weight: string; boot: string; budget: string; norm: string; din: string; pace: string; adult: boolean };
-type Equipment = { product_id: number; name: string; length_cm: number | null; brake_width_mm: number | null; price_minor: number; offer_url: string; checked_at: string; catalogue_url: string; image_url: string | null };
+type Equipment = { product_id: number; name: string; length_cm: number | null; brake_width_mm: number | null; price_minor: number | null; offer_url: string; checked_at: string; catalogue_url: string; image_url: string | null };
 type Tier = "budget" | "upgrade" | "value";
 const tierLabels: Record<Tier, string> = { budget: "Dans le budget", upgrade: "Pour aller plus loin", value: "Meilleur rapport qualité-prix" };
-type Setup = { tier: Tier; budget_delta_minor: number; comparison_delta_minor: number; comparison: string[]; id: string; ski: Equipment; binding: Equipment | null; waist_mm: number; radius_m: number | null; total_price_minor: number; price_scope: "duo" | "ski_only"; score: number; reasons: string[]; warnings: string[]; checks: {label: string; status: "pass" | "pending"}[]; feedback_token?: string };
+type Setup = { tier: Tier; budget_delta_minor: number; comparison_delta_minor: number; comparison: string[]; id: string; ski: Equipment; binding: Equipment | null; waist_mm: number; radius_m: number | null; total_price_minor: number; price_scope: "duo" | "pack" | "ski_only"; score: number; reasons: string[]; warnings: string[]; checks: {label: string; status: "pass" | "pending"}[]; feedback_token?: string };
 type RecommendationResponse = { upgrade_limit_minor: number; target_length_cm: number; recommendations: Setup[]; mode: string; notice: string; message: string; learning: {active: boolean; feedback_count: number; minimum_feedback: number; message: string} };
 const euros = (minor: number) => new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(minor / 100);
 
@@ -218,14 +218,14 @@ export default function Home() {
           </div>
           <div className="recommendation-image"><ProductImage src={item.ski.image_url ?? undefined} name={item.ski.name} kind="ski" /></div>
           <div className="setup-card-right">
-            <div className="binding-label">{item.binding ? "Fixation présélectionnée" : "Ski seul"}</div>
+            <div className="binding-label">{item.price_scope === "pack" ? "Fixation incluse" : item.binding ? "Fixation présélectionnée" : "Ski seul"}</div>
             {item.binding && <><h3><Link href={item.binding.catalogue_url} target="_blank" rel="noopener noreferrer">{item.binding.name} ↗</Link></h3><p>Frein {item.binding.brake_width_mm} mm</p></>}
             <div className="price-block"><strong>{euros(item.total_price_minor)}</strong>
               <p>{item.budget_delta_minor === 0 ? "Au budget exact" : `${euros(Math.abs(item.budget_delta_minor))} ${item.budget_delta_minor > 0 ? "au-dessus" : "sous le budget cible"}`}</p>
               {item.comparison_delta_minor !== 0 && <p>{euros(Math.abs(item.comparison_delta_minor))} {item.comparison_delta_minor > 0 ? "de plus" : "d’économie"} par rapport au choix dans le budget</p>}
             </div>
             <p>Hors montage et livraison. Stocks à confirmer chez le vendeur.</p>
-            <a className="offer-link" href={item.ski.offer_url} target="_blank" rel="noopener noreferrer">Offre ski : {euros(item.ski.price_minor)} ↗</a>{item.binding && <a className="offer-link" href={item.binding.offer_url} target="_blank" rel="noopener noreferrer">Offre fixation : {euros(item.binding.price_minor)} ↗</a>}
+            <a className="offer-link" href={item.ski.offer_url} target="_blank" rel="noopener noreferrer">{item.price_scope === "pack" ? "Offre pack" : "Offre ski"} : {euros(item.ski.price_minor ?? item.total_price_minor)} ↗</a>{item.binding?.price_minor != null && <a className="offer-link" href={item.binding.offer_url} target="_blank" rel="noopener noreferrer">Offre fixation : {euros(item.binding.price_minor)} ↗</a>}
             <button className={`save-button ${saved.includes(item.id) ? "saved" : ""}`} onClick={() => save(item.id)}>{saved.includes(item.id) ? "✓  GARDÉ SUR CET APPAREIL" : "GARDER CETTE SÉLECTION"}</button>
           </div>
           <div className="setup-validation"><details><summary>Critères vérifiés et points à confirmer</summary><ul>{item.checks.map((check) => <li key={check.label}>{check.status === "pass" ? "✓" : "À confirmer :"} {check.label}</li>)}</ul></details><ul className="setup-warnings">{item.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>

@@ -45,16 +45,20 @@ l’URL de l’API, par défaut `http://127.0.0.1:8000`.
    de sept jours. Le stock d’une taille ne s’applique jamais à une autre.
 2. Profil adulte, pratique documentée, niveau minimal fabricant, longueur et
    patin dans les enveloppes définies par notre politique initiale.
-3. Pour un duo : ski nu documenté, fixation alpine figurant dans la liste
-   explicitement revue, norme de chaussure publiée, plage de longueur de
-   semelle, poids fabricant, largeur de frein et budget total ski + fixation.
+3. Un duo associe un ski nu et une fixation alpine revue, ou un pack fabricant
+   identifié par sa variante et son rail. La présélection vérifie la norme et la
+   longueur de semelle, le poids fabricant, le frein et le total de l’offre.
 4. Si une valeur DIN d’atelier est fournie, elle doit appartenir à la plage
    publiée de la fixation. Les Marker Jester retenues exigent une valeur déjà
    établie en atelier. L’application ne déduit aucun réglage DIN.
 
 Les packs ou rails propriétaires sans spécifications de fixation suffisantes,
 les juniors, le matériel de compétition et les fixations à inserts ne sont pas
-associés automatiquement. Un montage inconnu n’est jamais assimilé à un ski nu.
+associés automatiquement. Pour la piste, une fixation classée freeride sans
+usage piste documenté est écartée. Un montage inconnu n’est jamais assimilé à un ski nu.
+Le pack Peregrine XT + vMotion 11 GW est vérifié sur sa référence exacte et
+affiché avec un seul prix. Quand le budget bloque à lui seul le résultat, le
+formulaire indique le prix du duo ou du ski admissible le moins cher.
 Sans norme ou longueur de semelle, le résultat porte uniquement sur les skis,
 avec un libellé de prix distinct. Le système ne relâche pas automatiquement ses
 contraintes pour remplir trois cartes. Certains profils n’ont donc aucun résultat
@@ -78,6 +82,8 @@ places sont indépendantes et une alternative peut manquer.
 
 ## Classement et petit modèle apprenant
 
+Le [guide fabricant Salomon](https://www.salomon.com/en-us/sg/a/how-to-choose-ski-bindings)
+présente les critères de pratique, de semelle et de frein utilisés en présélection.
 Le classement des duos tient compte du terrain et du niveau annoncés pour la
 fixation, en plus de l’adéquation du ski, du frein et du prix total. La Griffon
 13 MN inclut le niveau confirmé d’après le descriptif de sa fiche Marker,

@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-POLICY_VERSION = 'catalogue-v3'
+POLICY_VERSION = 'catalogue-v4'
 MAX_OFFER_AGE_DAYS = 7
 STYLE_LABELS = {'piste': 'piste', 'all_mountain': 'polyvalent', 'freeride': 'freeride'}
 BOOT_LABELS = {'alpine': 'ISO 5355 A', 'gripwalk': 'ISO 23223 A', 'touring': 'ISO 9523'}
@@ -17,15 +17,24 @@ BOOT_LABELS = {'alpine': 'ISO 5355 A', 'gripwalk': 'ISO 23223 A', 'touring': 'IS
 # compatible from a matching brake width. References identify manufacturer models.
 ALPINE_BINDINGS = {
     '7522A1', '7520A1', '7525A1', '7624Y1', '7924Y1', '7625Z1',
-    '7224V1', '7424Z1', '7424V1',
+    '7224V1', '7424Z1', '7424V1', '6520T1', '6720S',
 }
 # The exact Griffon 13 MN product overview specifies advanced to expert, even
 # though its structured Ability tags start at Expert.
 # https://markerbindings.com/en-us/p/griffon-13-mn-bindings-7522a1
-REVIEWED_BINDING_LEVELS = {('Marker', '7522A1'): {3, 4}}
+REVIEWED_BINDING_LEVELS = {('Marker', '7522A1'): {3, 4}, ('Marker', '6720S'): {2, 3}}
 EXPERT_BINDINGS_NEED_DIN = {('Marker', ref) for ref in ('7624Y1', '7924Y1', '7625Z1')}
 WIDTHS = {'piste': (65, 90, 76), 'all_mountain': (75, 105, 88), 'freeride': (90, 120, 103)}
 OFFSETS = {'piste': (-12, -7, -5, 0), 'all_mountain': (-10, -5, 0, 3), 'freeride': (-5, 0, 2, 5)}
+# Reviewed manufacturer offer variants. Pandora's product-level Shape is
+# 125–85–115. K2 explicitly lists the flat version; its rail packs use other SKUs.
+# https://lineskis.com/en-us/p/pandora-85-skis-ln261767
+# https://k2snow.com/en-us/p/mindbender-90-mens-skis-ks261793
+REVIEWED_FLAT_SKIS = {'LN261767': (5, 85), 'KS261793': (4, 90)}
+# Völkl identifies vMotion 1 GW and Marker 6662U1.VA on the exact pack.
+# The vMotion 1 rail range and binding DIN are published in the Völkl workbook.
+# https://volkl.com/en-us/p/peregrine-xt-skis-v2611028
+# https://www.eoc-japan.com/catalog/2025_26/25_26_Volkl.pdf
 
 
 def norm(value):
@@ -100,12 +109,14 @@ def mounting(product, variant):
     option = variant.get('attributes', {}).get('Binding', '').lower()
     included = [v.lower() for v in specs(product, 'binding included', 'includes binding')]
     named = specs(product, 'ski binding', 'included marker binding')
+    if reviewed_flat_width(product, variant) and option in ('', 'no binding', 'flat (none)'):
+        return 'flat'
     # A variant option outranks a mixed flat/system product's global flags.
     if re.search(r'\b(flat|none)\b', option):
         if any(v not in ('no', 'open', 'flat', 'none') for v in values):
             return 'unknown'  # Contradictory rail/plate data needs manual review.
         return 'flat'
-    if option and option not in ('no', 'none'):
+    if option and option not in ('no', 'none', 'no binding'):
         return 'included'
     if 'yes' in included or named:
         return 'included'
@@ -147,7 +158,48 @@ def dimensions(product, variant):
         raw = variant.get('attributes', {}).get('Sidecut Waist (mm)', '')
         if re.fullmatch(r'\d+(?:\.\d+)?', raw):
             waist = float(raw)
-    return waist, row.get('radius_m')
+    return waist or reviewed_flat_width(product, variant), row.get('radius_m')
+
+
+def reviewed_flat_width(product, variant):
+    reference = product['manufacturer_ref']
+    reviewed = REVIEWED_FLAT_SKIS.get(reference)
+    if reviewed:
+        count, waist = reviewed
+        if variant['variant_key'] in {f'{reference}{i:03}' for i in range(1, count + 1)}:
+            return waist
+    return None
+
+
+def binding_matches(technical, profile):
+    length = profile['semelle_mm']
+    low, high = technical.get('bsl_mm_min'), technical.get('bsl_mm_max')
+    din_min, din_max = technical.get('din_min'), technical.get('din_max')
+    din = profile['din']
+    return (BOOT_LABELS.get(profile['norme_semelle']) in technical.get('boot_norms', [])
+            and length is not None and low is not None and high is not None and low <= length <= high
+            and din_min is not None and din_max is not None and din_min < din_max
+            and (din is None or din_min <= din <= din_max))
+
+
+def piste_binding(product):
+    category = {norm(v) for v in specs(product, 'category - bindings')}
+    uses = practices(product)
+    return 'piste' in uses or ('all_mountain' in uses and 'freeride' not in category)
+
+
+def reviewed_pack(product, variant, profile):
+    if (product['brand'] != 'Völkl' or product['manufacturer_ref'] != 'V2611028'
+            or variant['variant_key'] not in {f'V2611028.010.{n}' for n in (154, 161, 168, 175)}
+            or norm(variant.get('attributes', {}).get('Binding')) != 'vmotion 11'
+            or profile['style'] not in ('piste', 'all_mountain')
+            or not 30 <= profile['poids_kg'] <= 110):
+        return None
+    data = {'boot_norms': ['ISO 5355 A', 'ISO 23223 A'], 'bsl_mm_min': 260, 'bsl_mm_max': 388,
+            'din_min': 3, 'din_max': 11}
+    if binding_matches(data, profile):
+        return data
+    return None
 
 
 def weight_range(product):
@@ -252,18 +304,17 @@ class RecommendationEngine:
             a = (p.get('recommendation') or {}).get('attributes', {})
             if not adult_recreational(p):
                 continue
+            if profile['style'] == 'piste' and not piste_binding(p):
+                continue
             reference = (p['brand'], p['manufacturer_ref'])
             binding_levels = REVIEWED_BINDING_LEVELS.get(reference, levels(p))
             if not binding_levels or profile['niveau'] < min(binding_levels):
                 continue
-            if BOOT_LABELS.get(profile['norme_semelle']) not in a.get('boot_norms', []):
-                continue
-            if not (a.get('bsl_mm_min') is not None and a.get('bsl_mm_max') is not None and profile['semelle_mm'] is not None
-                    and a['bsl_mm_min'] <= profile['semelle_mm'] <= a['bsl_mm_max']):
-                continue
-            if a.get('din_min') is None or a.get('din_max') is None or a['din_min'] >= a['din_max']:
-                continue
-            if profile['din'] is not None and not a['din_min'] <= profile['din'] <= a['din_max']:
+            # This exact 11.0 TP listing publishes Alpine and GripWalk
+            # in Ski Boot rather than in the structured ISO field.
+            if reference == ('Marker', '6720S') and {'Alpine', 'GripWalk'} <= set(specs(p, 'ski boot')):
+                a = dict(a, boot_norms=['ISO 5355 A', 'ISO 23223 A'])
+            if not binding_matches(a, profile):
                 continue
             if profile['din'] is None and reference in EXPERT_BINDINGS_NEED_DIN:
                 continue
@@ -274,6 +325,7 @@ class RecommendationEngine:
                 if variant['brake_width_mm']:
                     bindings.append((p, variant, offer, a, binding_fit(p, profile, binding_levels)))
         options = []
+        cheapest = None
         for p in products:
             if p['kind'] != 'ski':
                 continue
@@ -293,9 +345,6 @@ class RecommendationEngine:
                 if not length or not waist or not low <= waist <= high or abs(length - target) > 8:
                     rejected['dimensions_hors_selection'] += 1
                     continue
-                if offer['price_minor'] > max_price:
-                    rejected['budget'] += 1
-                    continue
                 mount = mounting(p, variant)
                 matches = []
                 if complete_boot and mount == 'flat':
@@ -306,9 +355,15 @@ class RecommendationEngine:
                         if not 0 <= clearance <= 10:
                             continue
                         total = offer['price_minor'] + bo['price_minor']
-                        if total > max_price:
-                            continue
-                        matches.append((bp, bv, bo, ba, total, clearance, fit))
+                        matches.append((bp, bv, bo, ba, total, clearance, fit, False))
+                if complete_boot and mount == 'included':
+                    pack = reviewed_pack(p, variant, profile)
+                    if pack and 0 <= 80 - waist <= 10:
+                        binding = dict(p, brand='Marker', name='Marker vMotion 11 GW', manufacturer_ref='6662U1.VA', image_url=None)
+                        binding_variant = dict(variant, length_cm=None, brake_width_mm=80)
+                        binding_offer = dict(offer, price_minor=None)
+                        fit = (1, 1, 'Fixation vMotion appariée au ski et incluse dans le pack fabricant.')
+                        matches.append((binding, binding_variant, binding_offer, pack, offer['price_minor'], 80-waist, fit, True))
                 if complete_boot and not matches:
                     rejected['association_non_documentee_ou_budget'] += 1
                     continue
@@ -317,8 +372,12 @@ class RecommendationEngine:
                     rejected['pack_a_documenter'] += 1
                     continue
                 if not complete_boot:
-                    matches = [(None, None, None, None, offer['price_minor'], 0, (0, 0, ''))]
-                for bp, bv, bo, ba, total, clearance, fit in matches:
+                    matches = [(None, None, None, None, offer['price_minor'], 0, (0, 0, ''), False)]
+                for bp, bv, bo, ba, total, clearance, fit, included in matches:
+                    cheapest = total if cheapest is None else min(cheapest, total)
+                    if total > max_price:
+                        rejected['budget'] += 1
+                        continue
                     length_fit = max(0, 1 - abs(length - target) / 9)
                     width_fit = max(0, 1 - abs(waist - preferred_waist) / 22)
                     ability_fit = 1 if profile['niveau'] in ability else .7
@@ -342,7 +401,7 @@ class RecommendationEngine:
                         checks += [{'label': f"Norme {BOOT_LABELS[profile['norme_semelle']]} publiée pour la fixation", 'status': 'pass'},
                                    {'label': f"Semelle {profile['semelle_mm']:g} mm dans la plage fabricant", 'status': 'pass'},
                                    {'label': f"Frein {bv['brake_width_mm']:g} mm pour patin {waist:g} mm : présélection dimensionnelle", 'status': 'pass'},
-                                   {'label': 'Ski nu et fixation alpine retenus', 'status': 'pass'},
+                                   {'label': 'Rail et fixation appariés par le fabricant' if included else 'Ski nu et fixation alpine retenus', 'status': 'pass'},
                                    {'label': 'Plage DIN contenant votre valeur d’atelier' if profile['din'] is not None else 'Valeur DIN à déterminer en atelier',
                                     'status': 'pass' if profile['din'] is not None else 'pending'}]
                         if profile['din'] is None:
@@ -355,7 +414,7 @@ class RecommendationEngine:
                     options.append({'id': sid, 'ski': public_item(p, variant, offer),
                                     'binding': public_item(bp, bv, bo) if bp else None,
                                     'waist_mm': waist, 'radius_m': radius, 'total_price_minor': total,
-                                    'currency': 'EUR', 'price_scope': 'duo' if bp else 'ski_only',
+                                    'currency': 'EUR', 'price_scope': 'pack' if included else 'duo' if bp else 'ski_only',
                                     'status': 'preselection', 'score': round(score * 100, 1),
                                     '_fit': base - .05 * economy, '_binding_terrain': fixation_terrain,
                                     '_length_gap': abs(length - target), '_width_gap': abs(waist - preferred_waist),
@@ -378,6 +437,10 @@ class RecommendationEngine:
         message = ''
         if not any(available_offers(p, timestamp) for p in products):
             message = 'Nous actualisons les prix et les stocks. Les recommandations reprendront dès que des offres auront été vérifiées.'
+        elif not selected and cheapest is not None and cheapest > budget:
+            price = f'{cheapest / 100:.2f}'.replace('.', ',')
+            equipment = 'Le duo' if complete_boot else 'Le ski'
+            message = f'{equipment} répondant à vos critères le moins cher est à {price} €, hors montage et livraison.'
         elif not selected:
             message = ('Aucun duo suffisamment documenté ne respecte ce profil et ce budget. Consultez le catalogue ou demandez une sélection en magasin.' if complete_boot else
                        'Aucune variante suffisamment documentée ne correspond à ce profil et ce budget. Aucun critère n’a été assoupli automatiquement.')
