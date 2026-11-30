@@ -16,7 +16,7 @@ import threading
 import time
 from pathlib import Path
 
-FEATURE_VERSION, FEATURE_COUNT = 1, 12
+FEATURE_VERSION, FEATURE_COUNT = 2, 12
 MIN_FEEDBACK, MIN_GROUPS, MIN_CLASS = 200, 40, 40
 logger = logging.getLogger(__name__)
 
@@ -103,7 +103,8 @@ class PreferenceLearner:
         except (ValueError, KeyError, TypeError, UnicodeError) as error:
             raise ValueError(str(error) or 'Retour invalide.') from error
         with self.connection() as c:
-            if c.execute('SELECT COUNT(*) FROM feedback WHERE profile_group=?', (payload['group'],)).fetchone()[0] >= 6:
+            if c.execute('SELECT COUNT(*) FROM feedback WHERE profile_group=? AND feature_version=?',
+                         (payload['group'], FEATURE_VERSION)).fetchone()[0] >= 6:
                 raise ValueError('Assez d’avis ont déjà été enregistrés pour ce profil.')
             try:
                 c.execute('INSERT INTO feedback VALUES(?,?,?,?,?,?)', (payload['id'], payload['group'], json.dumps(payload['features']), rating, FEATURE_VERSION, time.time()))
@@ -122,7 +123,7 @@ class PreferenceLearner:
             groups = list(dict.fromkeys(row[0] for row in rows))
             if len(rows) < MIN_FEEDBACK or len(groups) < MIN_GROUPS or min(sum(r[2] == label for r in rows) for label in (0, 1)) < MIN_CLASS:
                 return {'promoted': False, 'reason': 'insufficient_real_feedback', 'count': len(rows)}
-            previous_evaluation = self.directory / 'last_evaluation.json'
+            previous_evaluation = self.directory / f'last_evaluation_v{FEATURE_VERSION}.json'
             if previous_evaluation.exists():
                 try:
                     previous = json.loads(previous_evaluation.read_text())
@@ -163,9 +164,9 @@ class PreferenceLearner:
                     incumbent_loss = float(log_loss(vy, self.model.predict_proba(vx)[:, 1]))
                     metrics['incumbent_log_loss'] = incumbent_loss
                     promoted = promoted and loss < incumbent_loss
-            evaluation_tmp = self.directory / 'last_evaluation.json.tmp'
+            evaluation_tmp = previous_evaluation.with_suffix('.tmp')
             evaluation_tmp.write_text(json.dumps(dict(metrics, promoted=promoted), indent=2))
-            evaluation_tmp.replace(self.directory / 'last_evaluation.json')
+            evaluation_tmp.replace(previous_evaluation)
             if promoted:
                 temporary = self.directory / 'preference.joblib.tmp'
                 joblib.dump({'feature_version': FEATURE_VERSION, 'model': model, 'metrics': metrics}, temporary)

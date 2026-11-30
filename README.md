@@ -49,7 +49,8 @@ l’URL de l’API, par défaut `http://127.0.0.1:8000`.
    explicitement revue, norme de chaussure publiée, plage de longueur de
    semelle, poids fabricant, largeur de frein et budget total ski + fixation.
 4. Si une valeur DIN d’atelier est fournie, elle doit appartenir à la plage
-   publiée de la fixation. L’application ne déduit aucun réglage DIN.
+   publiée de la fixation. Les Marker Jester retenues exigent une valeur déjà
+   établie en atelier. L’application ne déduit aucun réglage DIN.
 
 Les packs ou rails propriétaires sans spécifications de fixation suffisantes,
 les juniors, le matériel de compétition et les fixations à inserts ne sont pas
@@ -71,10 +72,17 @@ Le budget cible sert de plafond pour le choix principal. Une option économique
 peut apparaître si elle coûte au moins 5 % de moins, garde une adéquation proche
 et offre une meilleure adéquation estimée par euro. L’alternative au-dessus
 est limitée à 10 % du budget, au plus 100 €. Elle exige une amélioration
-mesurable de la longueur ou du patin et un gain d’adéquation global. Les trois
+mesurable de la longueur, du patin ou de l’usage de la fixation et un gain
+d’adéquation global. Les trois
 places sont indépendantes et une alternative peut manquer.
 
 ## Classement et petit modèle apprenant
+
+Le classement des duos tient compte du terrain et du niveau annoncés pour la
+fixation, en plus de l’adéquation du ski, du frein et du prix total. La Griffon
+13 MN inclut le niveau confirmé d’après le descriptif de sa fiche Marker,
+même si son champ structuré commence à Expert. Les autres références gardent
+leur propre niveau fabricant.
 
 Le classement initial combine écart au repère de longueur, largeur adaptée au
 terrain, niveau publié, prix total et largeur de frein. Le repère varie avec

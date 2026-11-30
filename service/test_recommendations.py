@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from service.engine import RecommendationEngine, budget_choices
-from service.learning import PreferenceLearner
+from service.learning import FEATURE_VERSION, PreferenceLearner
 
 
 def product(kind):
@@ -47,10 +47,10 @@ class EngineTests(unittest.TestCase):
                          [('budget', 0), ('upgrade', 6000), ('value', -9000)])
         self.assertEqual(budget_choices([choice(95000, .79, 1)], 90000), [])
 
-    def run_engine(self, ski=None, binding=None, profile=None, learner=None):
+    def run_engine(self, ski=None, binding=None, profile=None, learner=None, extra_bindings=()):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'catalog.json'
-            path.write_text(json.dumps({'products': [ski or product('ski'), binding or product('binding')]}))
+            path.write_text(json.dumps({'products': [ski or product('ski'), binding or product('binding'), *extra_bindings]}))
             return RecommendationEngine(path, learner).recommend(profile or PROFILE)
 
     def test_real_variant_prices_are_summed_and_explained(self):
@@ -59,6 +59,25 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(r['binding']['brake_width_mm'], 90)
         self.assertEqual(r['status'], 'preselection')
         self.assertTrue(any('atelier' in v for v in r['warnings']))
+
+    def test_binding_terrain_and_reviewed_level_change_the_best_duo(self):
+        squire = product('binding')
+        squire['specifications'].append({'label': 'Category - Bindings', 'value': 'Freeride'})
+        griffon = product('binding')
+        griffon.update(id=3, manufacturer_ref='7522A1', name='Griffon 13 MN')
+        griffon['offers'][0]['price_minor'] = 24000
+        for spec in griffon['specifications']:
+            if spec['label'] == 'Ability':
+                spec['value'] = 'Expert'
+        griffon['specifications'].append({'label': 'Best For', 'value': 'All Mountain'})
+        for changes, expected in [
+            ({}, '7424V1'),
+            ({'niveau': 3}, '7522A1'),
+            ({'niveau': 3, 'budget': 590}, '7424V1'),
+        ]:
+            with self.subTest(changes=changes):
+                result = self.run_engine(binding=squire, extra_bindings=[griffon], profile=dict(PROFILE, **changes))
+                self.assertEqual(result['recommendations'][0]['binding']['manufacturer_ref'], expected)
 
     def test_whole_duo_must_fit_budget(self):
         self.assertEqual(self.run_engine(profile=dict(PROFILE, budget=500))['recommendations'], [])
@@ -167,7 +186,7 @@ class LearningTests(unittest.TestCase):
                     for i in range(250):
                         x, y = i % 2, (i // 2) % 2
                         features = [x, y] + [0.] * 9 + [.5] if predictable else [0.] * 11 + [.5]
-                        c.execute('INSERT INTO feedback VALUES(?,?,?,?,?,?)', (str(i), f'profile-{i//5}', json.dumps(features), x ^ y, 1, time.time()+i))
+                        c.execute('INSERT INTO feedback VALUES(?,?,?,?,?,?)', (str(i), f'profile-{i//5}', json.dumps(features), x ^ y, FEATURE_VERSION, time.time()+i))
                 result = learner.train()
                 self.assertEqual(result['promoted'], predictable)
                 self.assertEqual(result['metrics']['training_groups'], 40)
