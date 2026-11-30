@@ -9,8 +9,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-POLICY_VERSION = 'catalogue-v6'
+POLICY_VERSION = 'catalogue-v7'
 MAX_OFFER_AGE_DAYS = 7
+PREFERRED_BUDGET_MARGIN_PERCENT = 15
+COMPARABLE_FIT_MARGIN = .12
 BOOT_LABELS = {'alpine': 'ISO 5355 A', 'gripwalk': 'ISO 23223 A', 'touring': 'ISO 9523'}
 # Explicitly reviewed alpine bindings. No rail, race or pin binding is inferred
 # compatible from a matching brake width. References identify manufacturer models.
@@ -283,13 +285,18 @@ def weight_range(product):
 
 
 def budget_choices(options, budget):
-    """Choose distinct comparisons around the best option within the budget."""
+    """Prefer an option near the target price when its fit is comparable."""
     within = [option for option in options if budget is None or option['total_price_minor'] <= budget]
     if not within:
         return []
+    preferred_min = budget - budget * PREFERRED_BUDGET_MARGIN_PERCENT // 100 if budget is not None else None
     anchor = max(within, key=lambda option: (option['score'], -option['total_price_minor']))
+    if preferred_min is not None:
+        near_budget = [option for option in within if option['total_price_minor'] >= preferred_min
+                       and option['_fit'] >= anchor['_fit'] - COMPARABLE_FIT_MARGIN]
+        anchor = max(near_budget, key=lambda option: (option['score'], -option['total_price_minor']), default=anchor)
     economy = [o for o in within if o['total_price_minor'] <= anchor['total_price_minor'] * .95
-               and o['_fit'] >= anchor['_fit'] - .12
+               and o['_fit'] >= anchor['_fit'] - COMPARABLE_FIT_MARGIN
                and o['_fit'] * anchor['total_price_minor'] > anchor['_fit'] * o['total_price_minor']]
     cheaper = max(economy, key=lambda o: (o['_fit'] + .35 * (1 - o['total_price_minor'] / (budget or anchor['total_price_minor'])),
                                          -o['total_price_minor']), default=None)
@@ -335,6 +342,8 @@ def budget_choices(options, budget):
                 elif option.get('binding') and anchor.get('binding') and option['binding']['manufacturer_ref'] != anchor['binding']['manufacturer_ref']:
                     explanation.append(f'Fixation {option["binding"]["name"]}.')
             selected.append(dict(option, tier=tier, budget_delta_minor=option['total_price_minor'] - budget if budget is not None else None,
+                                 below_budget_target=(tier == 'budget' and preferred_min is not None
+                                                      and option['total_price_minor'] < preferred_min),
                                  comparison_delta_minor=option['total_price_minor'] - anchor['total_price_minor'],
                                  comparison=explanation))
     return selected

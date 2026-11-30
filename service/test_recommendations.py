@@ -47,6 +47,22 @@ class EngineTests(unittest.TestCase):
                          [('budget', 0), ('upgrade', 6000), ('value', -9000)])
         self.assertEqual(budget_choices([choice(95000, .79, 1)], 90000), [])
 
+    def test_budget_prefers_comparable_choice_within_15_percent_of_target(self):
+        def choice(price, fit):
+            return {'total_price_minor': price, 'score': fit * 100,
+                    '_fit': fit, '_length_gap': 2, '_width_gap': 5}
+
+        cheap = choice(50000, .90)
+        target_floor = choice(76500, .83)
+        result = budget_choices([cheap, target_floor, choice(76499, .88), choice(90000, .60)], 90000)
+        self.assertEqual([(o['tier'], o['total_price_minor']) for o in result],
+                         [('budget', 76500), ('value', 50000)])
+        self.assertFalse(result[0]['below_budget_target'])
+        fallback = budget_choices([cheap, choice(90000, .60)], 90000)[0]
+        self.assertEqual(fallback['total_price_minor'], 50000)
+        self.assertTrue(fallback['below_budget_target'])
+        self.assertFalse(budget_choices([cheap], None)[0]['below_budget_target'])
+
     def run_engine(self, ski=None, binding=None, profile=None, learner=None, extra_bindings=()):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'catalog.json'
@@ -126,7 +142,7 @@ class EngineTests(unittest.TestCase):
         ski['offers'].append(dict(ski['offers'][0], variant_key=pack['variant_key'], price_minor=52000))
         binding = product('binding')
         binding['variants'][0]['brake_width_mm'] = 80
-        profile = dict(PROFILE, taille_cm=174, style='all_mountain', budget=650)
+        profile = dict(PROFILE, taille_cm=174, style='all_mountain', budget=600)
         result = self.run_engine(ski=ski, binding=binding, profile=profile)
         self.assertEqual(result['coverage']['eligible_options'], 2)
         self.assertEqual(result['recommendations'][0]['price_scope'], 'pack')

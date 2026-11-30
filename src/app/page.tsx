@@ -10,9 +10,15 @@ type Equipment = { product_id: number; name: string; length_cm: number | null; b
 type Tier = "budget" | "upgrade" | "value";
 const tierLabels: Record<Tier, string> = { budget: "Dans le budget", upgrade: "Pour aller plus loin", value: "Meilleur rapport qualité-prix" };
 type PackAlternative = { binding_name: string; price_minor: number; offer_url: string; length_cm: number; compatibility_checked: boolean };
-type Setup = { tradeoffs?: string[]; pack_alternative?: PackAlternative | null; tier: Tier; budget_delta_minor: number | null; shoe_check_pending: boolean; comparison_delta_minor: number; comparison: string[]; id: string; ski: Equipment; binding: Equipment | null; waist_mm: number; radius_m: number | null; total_price_minor: number; price_scope: "duo" | "pack" | "ski_only"; score: number; reasons: string[]; warnings: string[]; checks: {label: string; status: "pass" | "pending"}[]; feedback_token?: string };
+type Setup = { tradeoffs?: string[]; pack_alternative?: PackAlternative | null; tier: Tier; budget_delta_minor: number | null; below_budget_target?: boolean; shoe_check_pending: boolean; comparison_delta_minor: number; comparison: string[]; id: string; ski: Equipment; binding: Equipment | null; waist_mm: number; radius_m: number | null; total_price_minor: number; price_scope: "duo" | "pack" | "ski_only"; score: number; reasons: string[]; warnings: string[]; checks: {label: string; status: "pass" | "pending"}[]; feedback_token?: string };
 type RecommendationResponse = { upgrade_limit_minor: number; target_length_cm: number; recommendations: Setup[]; mode: Mode; budget_minor: number | null; notice: string; message: string; learning: {active: boolean; feedback_count: number; minimum_feedback: number; message: string} };
 const euros = (minor: number) => new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(minor / 100);
+
+function setupLabel(item: Setup) {
+  if (item.tier !== "budget") return tierLabels[item.tier];
+  if (item.budget_delta_minor == null) return "Notre choix";
+  return item.below_budget_target ? "Choix sous la cible" : "Proche du budget";
+}
 
 const ridingStyles = [
   { value: "piste", title: "Piste", detail: <>Virages sur neige<br />damée</> },
@@ -235,14 +241,14 @@ export default function Home() {
           {(["budget", "upgrade", "value"] as const).map((tier) => {
             if (tier === "upgrade" && result?.budget_minor == null) return null;
             const item = recommendations.find((option) => option.tier === tier);
-            return item ? <a href={`#choix-${tier}`} key={tier}><span>{tier === "budget" && result?.budget_minor == null ? "Notre choix" : tierLabels[tier]}</span><strong>{euros(item.total_price_minor)} ↓</strong></a>
+            return item ? <a href={`#choix-${tier}`} key={tier}><span>{setupLabel(item)}</span><strong>{euros(item.total_price_minor)} ↓</strong></a>
               : <div key={tier}><span>{tierLabels[tier]}</span><small>{tier === "upgrade" ? "Aucun gain net dans le supplément prévu" : "Aucune alternative moins chère et d’adéquation proche"}</small></div>;
           })}
         </nav>
       </div>
       <div className="setup-rail">
         {recommendations.map((item) => <article className="setup-card is-selected" id={`choix-${item.tier}`} key={item.id}>
-          <div className="setup-card-left"><span className={`setup-category tier-${item.tier}`}>{item.tier === "budget" && result?.budget_minor == null ? "Notre choix" : tierLabels[item.tier]}</span>
+          <div className="setup-card-left"><span className={`setup-category tier-${item.tier}`}>{setupLabel(item)}</span>
             <h2><Link href={item.ski.catalogue_url} target="_blank" rel="noopener noreferrer">{item.ski.name} ↗</Link></h2>
             <div className="recommendation-explanation">
               <ul className="setup-reasons">
