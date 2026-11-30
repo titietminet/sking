@@ -32,12 +32,13 @@ app = FastAPI(title='Sking Catalogue Recommendations', version='2.0.0', lifespan
 
 class SkiProfile(BaseModel):
     model_config = ConfigDict(allow_inf_nan=False, extra='forbid')
-    adulte: Literal[True]
+    adulte: Literal[True] = True
     taille_cm: float = Field(ge=140, le=210)
     poids_kg: float = Field(ge=40, le=150)
     niveau: int = Field(ge=1, le=4)
     style: Literal['piste', 'all_mountain', 'freeride']
-    budget: float = Field(ge=100, le=10000)
+    budget: float | None = Field(default=None, ge=100, le=10000)
+    mode: Literal['duo', 'ski_only'] = 'duo'
     rythme: Literal['tranquille', 'equilibre', 'sportif'] = 'equilibre'
     norme_semelle: Literal['unknown', 'alpine', 'gripwalk', 'touring'] = 'unknown'
     semelle_mm: float | None = Field(default=None, ge=200, le=400)

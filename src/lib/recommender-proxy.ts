@@ -10,7 +10,7 @@ export async function proxyRecommendation(request: Request, endpoint: "recommend
     });
     const result = await response.json();
     if (!response.ok) return Response.json({ error: typeof result.detail === "string" ? result.detail
-      : "Vérifiez le profil : sélection adulte, taille de 140 à 210 cm, poids de 40 à 150 kg et champs de chaussures valides." }, { status: response.status });
+      : "Vérifiez la taille, le poids et les valeurs renseignées dans les champs facultatifs." }, { status: response.status });
     return Response.json(result);
   } catch {
     return Response.json({ error: "La sélection est momentanément indisponible. Réessayez dans quelques instants." }, { status: 503 });

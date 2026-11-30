@@ -154,14 +154,42 @@ class EngineTests(unittest.TestCase):
         result = self.run_engine(ski=ski, binding=binding)['recommendations'][0]
         self.assertIsNone(result['pack_alternative'])
 
-    def test_unknown_boots_only_return_ski_and_never_claim_duo_price(self):
-        r = self.run_engine(profile=dict(PROFILE, norme_semelle='unknown', semelle_mm=None))
+    def test_explicit_ski_only_ignores_shoes_and_never_claims_duo_price(self):
+        r = self.run_engine(profile=dict(PROFILE, mode='ski_only', budget=450, semelle_mm=390))
         self.assertEqual(r['mode'], 'ski_only')
         self.assertIsNone(r['recommendations'][0]['binding'])
         self.assertEqual(r['recommendations'][0]['total_price_minor'], 40000)
 
+    def test_shine_pack_under_500_without_shoe_details(self):
+        ski = product('ski')
+        ski.update(brand='Völkl', manufacturer_ref='V2511056.505')
+        key = 'V2511056.505.165'
+        ski['variants'][0].update(variant_key=key, length_cm=165, attributes={'Binding': 'VMOT 10'})
+        ski['recommendation']['attributes']['variants'] = [{'variant_key': key, 'waist_mm': 72}]
+        ski['offers'][0].update(variant_key=key, price_minor=40000)
+        ski['specifications'].append({'label': 'Best For', 'value': 'Piste'})
+        profile = dict(PROFILE, style='piste', budget=490, norme_semelle='unknown', semelle_mm=None, din=None)
+        selected = self.run_engine(ski=ski, profile=profile)['recommendations'][0]
+        self.assertEqual((selected['price_scope'], selected['total_price_minor']), ('pack', 40000))
+        self.assertTrue(selected['shoe_check_pending'])
+        self.assertEqual(self.run_engine(ski=ski, profile=dict(profile, mode='ski_only'))['recommendations'], [])
+
+    def test_missing_optional_fields_keep_the_duo_and_leave_checks_pending(self):
+        r = self.run_engine(profile=dict(PROFILE, budget=None, norme_semelle='unknown', semelle_mm=None, din=None))
+        self.assertEqual(r['mode'], 'duo')
+        self.assertIsNone(r['budget_minor'])
+        self.assertEqual(r['upgrade_limit_minor'], 0)
+        selected = r['recommendations'][0]
+        self.assertTrue(selected['shoe_check_pending'])
+        self.assertIsNotNone(selected['binding'])
+        self.assertIsNone(selected['budget_delta_minor'])
+        self.assertIn({'label': 'Norme des chaussures', 'status': 'pending'}, selected['checks'])
+        self.assertIn({'label': 'Longueur de semelle', 'status': 'pending'}, selected['checks'])
+        self.assertFalse(any(o['tier'] == 'upgrade' for o in r['recommendations']))
+
     def test_invalid_boot_norm_bsl_and_din_never_pass(self):
-        for changes in [dict(norme_semelle='alpine'), dict(semelle_mm=390), dict(din=1), dict(din=18)]:
+        for changes in [dict(norme_semelle='alpine', semelle_mm=None), dict(semelle_mm=390, norme_semelle='unknown'),
+                        dict(din=1, norme_semelle='unknown', semelle_mm=None), dict(din=18)]:
             with self.subTest(changes=changes):
                 self.assertEqual(self.run_engine(profile=dict(PROFILE, **changes))['recommendations'], [])
 
