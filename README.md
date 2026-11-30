@@ -56,8 +56,11 @@ Les packs ou rails propriétaires sans spécifications de fixation suffisantes,
 les juniors, le matériel de compétition et les fixations à inserts ne sont pas
 associés automatiquement. Pour la piste, une fixation classée freeride sans
 usage piste documenté est écartée. Un montage inconnu n’est jamais assimilé à un ski nu.
-Le pack Peregrine XT + vMotion 11 GW est vérifié sur sa référence exacte et
-affiché avec un seul prix. Quand le budget bloque à lui seul le résultat, le
+Les packs fabricant sont vérifiés par variante et opèrent avec un prix unique.
+Pour un ski vendu nu ou avec fixation, les variantes partagent le même
+classement quand leurs compatibilités sont documentées. Si une offre de pack
+existe à la même longueur mais que ses données sont incomplètes, elle apparaît
+à part et précise la vérification à faire avec l’atelier. Quand le budget bloque à lui seul le résultat, le
 formulaire indique le prix du duo ou du ski admissible le moins cher.
 Sans norme ou longueur de semelle, le résultat porte uniquement sur les skis,
 avec un libellé de prix distinct. Le système ne relâche pas automatiquement ses
@@ -79,6 +82,12 @@ est limitée à 10 % du budget, au plus 100 €. Elle exige une amélioration
 mesurable de la longueur, du patin ou de l’usage de la fixation et un gain
 d’adéquation global. Les trois
 places sont indépendantes et une alternative peut manquer.
+
+Les explications utilisent le gabarit, le terrain, le niveau et le rythme du
+profil pour situer la longueur et le patin. Les alternatives affichent leurs
+écarts de longueur, de patin et de prix par rapport au choix principal, ainsi que
+le changement de fixation lorsqu’il est pertinent. Ces effets sont des tendances
+de comportement, selon le [guide Salomon](https://www.salomon.com/en-us/sg/a/how-to-choose-the-right-type-of-skis).
 
 ## Classement et petit modèle apprenant
 

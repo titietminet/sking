@@ -8,7 +8,8 @@ type Profile = { level: string; terrain: string; height: string; weight: string;
 type Equipment = { product_id: number; name: string; length_cm: number | null; brake_width_mm: number | null; price_minor: number | null; offer_url: string; checked_at: string; catalogue_url: string; image_url: string | null };
 type Tier = "budget" | "upgrade" | "value";
 const tierLabels: Record<Tier, string> = { budget: "Dans le budget", upgrade: "Pour aller plus loin", value: "Meilleur rapport qualité-prix" };
-type Setup = { tier: Tier; budget_delta_minor: number; comparison_delta_minor: number; comparison: string[]; id: string; ski: Equipment; binding: Equipment | null; waist_mm: number; radius_m: number | null; total_price_minor: number; price_scope: "duo" | "pack" | "ski_only"; score: number; reasons: string[]; warnings: string[]; checks: {label: string; status: "pass" | "pending"}[]; feedback_token?: string };
+type PackAlternative = { binding_name: string; price_minor: number; offer_url: string; length_cm: number; compatibility_checked: boolean };
+type Setup = { tradeoffs?: string[]; pack_alternative?: PackAlternative | null; tier: Tier; budget_delta_minor: number; comparison_delta_minor: number; comparison: string[]; id: string; ski: Equipment; binding: Equipment | null; waist_mm: number; radius_m: number | null; total_price_minor: number; price_scope: "duo" | "pack" | "ski_only"; score: number; reasons: string[]; warnings: string[]; checks: {label: string; status: "pass" | "pending"}[]; feedback_token?: string };
 type RecommendationResponse = { upgrade_limit_minor: number; target_length_cm: number; recommendations: Setup[]; mode: string; notice: string; message: string; learning: {active: boolean; feedback_count: number; minimum_feedback: number; message: string} };
 const euros = (minor: number) => new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(minor / 100);
 
@@ -214,7 +215,11 @@ export default function Home() {
           <div className="setup-card-left"><span className={`setup-category tier-${item.tier}`}>{tierLabels[item.tier]}</span>
             <h2><Link href={item.ski.catalogue_url} target="_blank" rel="noopener noreferrer">{item.ski.name} ↗</Link></h2>
             <div className="specs"><span>{item.waist_mm} mm au patin</span><span>·</span><span>{item.ski.length_cm} cm</span></div>
-            <ul className="setup-reasons">{[...item.comparison, ...item.reasons].map((reason) => <li key={reason}>{reason}</li>)}</ul>
+            <div className="recommendation-explanation">
+              {item.tier !== "budget" && <section><h3>Ce qui change</h3><ul className="setup-reasons">{item.comparison.map((reason) => <li key={reason}>{reason}</li>)}</ul></section>}
+              <section><h3>Pourquoi pour vous</h3><ul className="setup-reasons">{item.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul></section>
+              {!!item.tradeoffs?.length && <section className="recommendation-tradeoffs"><h3>Compromis</h3><ul className="setup-reasons">{item.tradeoffs.map((reason) => <li key={reason}>{reason}</li>)}</ul></section>}
+            </div>
           </div>
           <div className="recommendation-image"><ProductImage src={item.ski.image_url ?? undefined} name={item.ski.name} kind="ski" /></div>
           <div className="setup-card-right">
@@ -224,10 +229,18 @@ export default function Home() {
               <p>{item.budget_delta_minor === 0 ? "Au budget exact" : `${euros(Math.abs(item.budget_delta_minor))} ${item.budget_delta_minor > 0 ? "au-dessus" : "sous le budget cible"}`}</p>
               {item.comparison_delta_minor !== 0 && <p>{euros(Math.abs(item.comparison_delta_minor))} {item.comparison_delta_minor > 0 ? "de plus" : "d’économie"} par rapport au choix dans le budget</p>}
             </div>
-            <p>Hors montage et livraison. Stocks à confirmer chez le vendeur.</p>
+            <p>{item.price_scope === "pack" ? "Fixation comprise. Vérifiez le montage et la livraison avec le vendeur." : "Hors montage et livraison. Stocks à confirmer chez le vendeur."}</p>
             <a className="offer-link" href={item.ski.offer_url} target="_blank" rel="noopener noreferrer">{item.price_scope === "pack" ? "Offre pack" : "Offre ski"} : {euros(item.ski.price_minor ?? item.total_price_minor)} ↗</a>{item.binding?.price_minor != null && <a className="offer-link" href={item.binding.offer_url} target="_blank" rel="noopener noreferrer">Offre fixation : {euros(item.binding.price_minor)} ↗</a>}
             <button className={`save-button ${saved.includes(item.id) ? "saved" : ""}`} onClick={() => save(item.id)}>{saved.includes(item.id) ? "✓  GARDÉ SUR CET APPAREIL" : "GARDER CETTE SÉLECTION"}</button>
           </div>
+          {item.pack_alternative && <aside className="pack-alternative">
+            <h3>Le même ski en pack</h3>
+            <p>{item.pack_alternative.length_cm} cm avec {item.pack_alternative.binding_name} à <strong>{euros(item.pack_alternative.price_minor)}</strong>.
+              {item.price_scope === "duo" && item.pack_alternative.price_minor !== item.total_price_minor && <> Soit {euros(Math.abs(item.pack_alternative.price_minor - item.total_price_minor))} {item.pack_alternative.price_minor < item.total_price_minor ? "de moins" : "de plus"} que ce duo.</>}
+            </p>
+            <p>Si vous découvrez le matériel, privilégiez le pack fabricant une fois vos chaussures vérifiées. {item.pack_alternative.compatibility_checked ? "Demandez au vendeur si le montage est compris." : "La plage de semelle de cette variante reste à confirmer avec l’atelier. Demandez aussi si le montage est compris."}</p>
+            <a href={item.pack_alternative.offer_url} target="_blank" rel="noopener noreferrer">Consulter le pack fabricant ↗</a>
+          </aside>}
           <div className="setup-validation"><details><summary>Critères vérifiés et points à confirmer</summary><ul>{item.checks.map((check) => <li key={check.label}>{check.status === "pass" ? "✓" : "À confirmer :"} {check.label}</li>)}</ul></details><ul className="setup-warnings">{item.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>
             <div className="feedback-buttons"><span>Cette proposition vous semble-t-elle adaptée ?</span><button disabled={submittedFeedback.includes(item.id) || pendingFeedback.includes(item.id)} onClick={() => sendFeedback(item, 1)}>Oui, utile</button><button disabled={submittedFeedback.includes(item.id) || pendingFeedback.includes(item.id)} onClick={() => sendFeedback(item, 0)}>Peu adaptée</button></div>{feedback[item.id] && <p className="feedback-message" role="status">{feedback[item.id]}</p>}
           </div>

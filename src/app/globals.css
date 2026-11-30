@@ -394,3 +394,14 @@ a { color: inherit; }
   .setup-card-right { display: flex; grid-column: 1 / -1; grid-row: 2; padding: 16px 0 0; border-left: 0; border-top: 1px solid var(--line); align-items: flex-start; }
   .setup-validation { grid-row: 3; }
 }
+
+.recommendation-explanation { display: grid; gap: 10px; margin-top: 14px; }
+.recommendation-explanation h3, .pack-alternative h3 { margin: 0 0 4px; font-size: 13px; }
+.recommendation-explanation .setup-reasons { margin: 0; }
+.recommendation-tradeoffs { color: #6d4a2e; }
+.recommendation-tradeoffs .setup-reasons { color: inherit; }
+.pack-alternative { grid-column: 1 / -1; padding: 14px 16px; background: #eaf3e9; border: 1px solid #cadbce; border-radius: 8px; font-size: 13px; line-height: 1.5; }
+.pack-alternative p { margin: 6px 0; }
+@media (max-width: 620px) {
+  .setup-card:has(.pack-alternative) .setup-validation { grid-row: 4; }
+}

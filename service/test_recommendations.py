@@ -112,6 +112,48 @@ class EngineTests(unittest.TestCase):
         self.assertIsNone(result['binding']['price_minor'])
         self.assertEqual(self.run_engine(ski=ski, profile=dict(profile, semelle_mm=250))['recommendations'], [])
 
+    def test_verified_pack_competes_with_same_ski_unbundled(self):
+        ski = product('ski')
+        ski.update(brand='Völkl', manufacturer_ref='V2611028')
+        variant = ski['variants'][0]
+        variant.update(length_cm=168, attributes={'Binding': 'No Binding'})
+        pack = dict(variant, variant_key='V2611028.010.168', manufacturer_ref=None, attributes={'Binding': 'VMOTION 11'})
+        ski['variants'].append(pack)
+        ski['recommendation']['attributes']['variants'].append({'variant_key': pack['variant_key'], 'waist_mm': 86})
+        # Use a 76 mm waist and an 80 mm brake for both configurations.
+        for spec in ski['recommendation']['attributes']['variants']:
+            spec['waist_mm'] = 76
+        ski['offers'].append(dict(ski['offers'][0], variant_key=pack['variant_key'], price_minor=52000))
+        binding = product('binding')
+        binding['variants'][0]['brake_width_mm'] = 80
+        profile = dict(PROFILE, taille_cm=174, style='all_mountain', budget=650)
+        result = self.run_engine(ski=ski, binding=binding, profile=profile)
+        self.assertEqual(result['coverage']['eligible_options'], 2)
+        self.assertEqual(result['recommendations'][0]['price_scope'], 'pack')
+
+    def test_mixed_offer_compares_only_same_length_and_keeps_unverified_pack_separate(self):
+        ski = product('ski')
+        ski.update(brand='K2', manufacturer_ref='KS250954')
+        flat = ski['variants'][0]
+        flat.update(variant_key='KS250954003', manufacturer_ref='KS250954003', length_cm=169, attributes={'Binding': 'No Binding'})
+        ski['offers'][0].update(variant_key=flat['variant_key'], price_minor=38000)
+        pack = dict(flat, variant_key='KS250994003', manufacturer_ref='KS250994003', attributes={'Binding': 'M3 11 Compact'})
+        sku_offer = dict(ski['offers'][0], variant_key=pack['variant_key'], price_minor=50000)
+        ski['variants'].append(pack)
+        ski['offers'].append(sku_offer)
+        binding = product('binding')
+        binding['variants'][0]['brake_width_mm'] = 100
+        result = self.run_engine(ski=ski, binding=binding)['recommendations'][0]
+        self.assertEqual(result['price_scope'], 'duo')
+        self.assertEqual(result['total_price_minor'], 56000)
+        self.assertEqual(result['pack_alternative']['price_minor'], 50000)
+        self.assertFalse(result['pack_alternative']['compatibility_checked'])
+        self.assertTrue(any('75 kg' in reason for reason in result['reasons']))
+        self.assertTrue(any('stabilité' in compromise for compromise in result['tradeoffs']))
+        pack['length_cm'] = 159
+        result = self.run_engine(ski=ski, binding=binding)['recommendations'][0]
+        self.assertIsNone(result['pack_alternative'])
+
     def test_unknown_boots_only_return_ski_and_never_claim_duo_price(self):
         r = self.run_engine(profile=dict(PROFILE, norme_semelle='unknown', semelle_mm=None))
         self.assertEqual(r['mode'], 'ski_only')

@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-POLICY_VERSION = 'catalogue-v4'
+POLICY_VERSION = 'catalogue-v5'
 MAX_OFFER_AGE_DAYS = 7
 STYLE_LABELS = {'piste': 'piste', 'all_mountain': 'polyvalent', 'freeride': 'freeride'}
 BOOT_LABELS = {'alpine': 'ISO 5355 A', 'gripwalk': 'ISO 23223 A', 'touring': 'ISO 9523'}
@@ -30,11 +30,21 @@ OFFSETS = {'piste': (-12, -7, -5, 0), 'all_mountain': (-10, -5, 0, 3), 'freeride
 # 125–85–115. K2 explicitly lists the flat version; its rail packs use other SKUs.
 # https://lineskis.com/en-us/p/pandora-85-skis-ln261767
 # https://k2snow.com/en-us/p/mindbender-90-mens-skis-ks261793
-REVIEWED_FLAT_SKIS = {'LN261767': (5, 85), 'KS261793': (4, 90)}
+REVIEWED_FLAT_SKIS = {'LN261767': (5, 85), 'KS261793': (4, 90), 'KS250954': (4, 92)}
+# K2 describes the Reckoner 92 as approachable and intended for varied terrain.
+# Our selection treats it as a progression ski for intermediate/advanced adults.
+# https://k2snow.com/en-us/p/reckoner-92-mens-skis-2026
+REVIEWED_SKI_LEVELS = {('K2', 'KS250954'): {2, 3}}
 # Völkl identifies vMotion 1 GW and Marker 6662U1.VA on the exact pack.
 # The vMotion 1 rail range and binding DIN are published in the Völkl workbook.
 # https://volkl.com/en-us/p/peregrine-xt-skis-v2611028
 # https://www.eoc-japan.com/catalog/2025_26/25_26_Volkl.pdf
+# Each entry pins the retail variant prefix AND the binding option.
+REVIEWED_PACKS = {
+    'V2611028': ('V2611028.010.', 'vmotion 11', 'Marker vMotion 11 GW', '6662U1.VA', 11, 110, ('piste', 'all_mountain')),
+    # https://volkl.com/en-ca/p/racetiger-src-skis-v2611010
+    'V2611010': ('V2611010.010.', 'vmotion 11 gw', 'Marker vMotion 11 GW', '6662U1.VA', 11, 110, ('piste',)),
+}
 
 
 def norm(value):
@@ -189,17 +199,78 @@ def piste_binding(product):
 
 
 def reviewed_pack(product, variant, profile):
-    if (product['brand'] != 'Völkl' or product['manufacturer_ref'] != 'V2611028'
-            or variant['variant_key'] not in {f'V2611028.010.{n}' for n in (154, 161, 168, 175)}
-            or norm(variant.get('attributes', {}).get('Binding')) != 'vmotion 11'
-            or profile['style'] not in ('piste', 'all_mountain')
-            or not 30 <= profile['poids_kg'] <= 110):
+    record = REVIEWED_PACKS.get(product['manufacturer_ref'])
+    if product['brand'] != 'Völkl' or not record:
+        return None
+    prefix, option, name, reference, din_max, weight_max, styles = record
+    if (variant['variant_key'] != f"{prefix}{variant['length_cm']:g}"
+            or norm(variant.get('attributes', {}).get('Binding')) != option
+            or profile['style'] not in styles or not 30 <= profile['poids_kg'] <= weight_max):
         return None
     data = {'boot_norms': ['ISO 5355 A', 'ISO 23223 A'], 'bsl_mm_min': 260, 'bsl_mm_max': 388,
-            'din_min': 3, 'din_max': 11}
+            'din_min': 3, 'din_max': din_max, 'name': name, 'reference': reference, 'brake': 80}
     if binding_matches(data, profile):
         return data
     return None
+
+
+def pack_alternative(product, offers, length, profile):
+    """Use an in-stock offer of the same ski and length, never the base price."""
+    choices = []
+    for variant, offer in offers:
+        option = variant.get('attributes', {}).get('Binding', '')
+        if variant['length_cm'] != length or not option or mounting(product, variant) != 'included':
+            continue
+        verified = reviewed_pack(product, variant, profile)
+        # K2 confirms this exact option. The pressure/release setup and sole
+        # travel for this retail variant still need shop confirmation.
+        documented_k2 = (product['brand'] == 'K2' and product['manufacturer_ref'] == 'KS250954'
+                         and re.fullmatch(r'KS25099400[1-3]', variant['variant_key'])
+                         and norm(option) == 'm3 11 compact')
+        if not verified and not documented_k2:
+            continue
+        choices.append({'binding_name': verified['name'] if verified else 'Marker M3 11 Compact QuikClik',
+                        'price_minor': offer['price_minor'], 'offer_url': offer['source_url'],
+                        'length_cm': length, 'compatibility_checked': bool(verified)})
+    return min(choices, key=lambda choice: (not choice['compatibility_checked'], choice['price_minor']), default=None)
+
+
+def fr_number(value):
+    return f'{value:g}'.replace('.', ',')
+
+
+def explain_ski(profile, length, waist, target, ability, radius):
+    pace = {'tranquille': 'un rythme tranquille', 'equilibre': 'un rythme équilibré', 'sportif': 'un rythme sportif'}
+    level = ('débutant', 'intermédiaire', 'confirmé', 'expert')[profile['niveau'] - 1]
+    reasons = [f'Avec votre gabarit ({profile["taille_cm"]:g} cm, {profile["poids_kg"]:g} kg), votre niveau {level} '
+               f'et {pace[profile["rythme"]]}, le repère est de {fr_number(target)} cm.']
+    tradeoffs = []
+    gap = length - target
+    if gap <= -2:
+        reasons.append(f'À {length:g} cm, le ski est plus court que votre repère. Il devrait être plus facile à faire pivoter dans les virages serrés.')
+        tradeoffs.append('La longueur plus courte peut réduire la stabilité à vitesse élevée.')
+    elif gap >= 2:
+        reasons.append(f'À {length:g} cm, la longueur favorise la stabilité en grands virages.')
+        tradeoffs.append('Plus long que votre repère, ce ski peut demander davantage d’effort dans les virages serrés.')
+    else:
+        reasons.append(f'À {length:g} cm, la longueur est proche de votre repère de maniabilité et de stabilité.')
+    terrain = {
+        'piste': ('un patin étroit facilite le passage d’une carre à l’autre sur neige damée',
+                  'ce patin offre un peu plus de surface pour la neige remuée'),
+        'all_mountain': ('ce patin privilégie des changements de carre rapides sur piste',
+                         'ce patin apporte de la surface pour la neige souple tout en restant polyvalent'),
+        'freeride': ('ce patin privilégie la maniabilité en neige variable',
+                     'ce patin plus large favorise la portance en neige souple'),
+    }
+    narrow = waist <= {'piste': 80, 'all_mountain': 90, 'freeride': 100}[profile['style']]
+    reasons.append(f'{waist:g} mm sous le pied. Pour votre pratique {STYLE_LABELS[profile["style"]]}, {terrain[profile["style"]][not narrow]}.')
+    tradeoffs.append('Moins de portance en neige profonde qu’avec un patin plus large.' if narrow
+                     else 'Un patin plus large peut rendre les changements de carre moins rapides sur neige ferme.')
+    if profile['niveau'] > max(ability):
+        tradeoffs.append('Votre niveau dépasse la plage retenue pour ce modèle. Il peut offrir moins de potentiel pour skier de façon engagée.')
+    if radius is not None and radius <= 14 and profile['style'] == 'piste':
+        reasons.append(f'Le rayon publié de {fr_number(radius)} m oriente ce ski vers les virages courts.')
+    return reasons, tradeoffs
 
 
 def weight_range(product):
@@ -254,6 +325,27 @@ def budget_choices(options, budget):
         ('value', cheaper, ['Économie par rapport au choix dans le budget, avec une adéquation proche.']),
     ):
         if option is not None:
+            if tier != 'budget' and 'ski' in option:
+                length_delta = option['ski']['length_cm'] - anchor['ski']['length_cm']
+                waist_delta = option['waist_mm'] - anchor['waist_mm']
+                explanation = list(explanation)
+                if length_delta:
+                    benefit = ('plus de stabilité en grandes courbes, avec moins d’aisance en virages serrés' if length_delta > 0
+                               else 'plus de facilité en virages serrés, avec moins de stabilité à vitesse élevée')
+                    explanation.append(f'{abs(length_delta):g} cm de {"plus" if length_delta > 0 else "moins"} en longueur'
+                                       f' par rapport au choix principal. Cela peut apporter {benefit}.')
+                if waist_delta:
+                    benefit = ('plus de portance en neige souple, avec moins de vivacité de carre à carre'
+                               if waist_delta > 0 else 'un passage de carre à carre plus vif, avec moins de portance en neige souple')
+                    explanation.append(f'{abs(waist_delta):g} mm de {"plus" if waist_delta > 0 else "moins"} au patin. '
+                                       f'Attendez-vous à {benefit}.')
+                if not length_delta and not waist_delta:
+                    explanation.append('Même longueur et même largeur au patin que le choix principal.')
+                if option['price_scope'] != anchor['price_scope']:
+                    explanation.append('Fixation incluse dans le pack fabricant.' if option['price_scope'] == 'pack'
+                                       else 'Choix de la fixation séparé du ski, avec montage à prévoir.')
+                elif option.get('binding') and anchor.get('binding') and option['binding']['manufacturer_ref'] != anchor['binding']['manufacturer_ref']:
+                    explanation.append(f'Ce duo utilise la {option["binding"]["name"]} à la place de la {anchor["binding"]["name"]}.')
             selected.append(dict(option, tier=tier, budget_delta_minor=option['total_price_minor'] - budget,
                                  comparison_delta_minor=option['total_price_minor'] - anchor['total_price_minor'],
                                  comparison=explanation))
@@ -332,20 +424,22 @@ class RecommendationEngine:
             if not adult_recreational(p):
                 rejected['public_ou_pratique_specialisee'] += 1
                 continue
-            ability = levels(p)
+            ability = REVIEWED_SKI_LEVELS.get((p['brand'], p['manufacturer_ref']), levels(p))
             if not ability or profile['niveau'] < min(ability):
                 rejected['niveau_absent_ou_trop_exigeant'] += 1
                 continue
             if profile['style'] not in practices(p):
                 rejected['pratique_non_documentee'] += 1
                 continue
-            for variant, offer in offered_variants(p, timestamp):
+            offers = list(offered_variants(p, timestamp))
+            for variant, offer in offers:
                 length = variant['length_cm']
                 waist, radius = dimensions(p, variant)
                 if not length or not waist or not low <= waist <= high or abs(length - target) > 8:
                     rejected['dimensions_hors_selection'] += 1
                     continue
                 mount = mounting(p, variant)
+                alternate_pack = pack_alternative(p, offers, length, profile) if mount == 'flat' else None
                 matches = []
                 if complete_boot and mount == 'flat':
                     for bp, bv, bo, ba, fit in bindings:
@@ -358,12 +452,12 @@ class RecommendationEngine:
                         matches.append((bp, bv, bo, ba, total, clearance, fit, False))
                 if complete_boot and mount == 'included':
                     pack = reviewed_pack(p, variant, profile)
-                    if pack and 0 <= 80 - waist <= 10:
-                        binding = dict(p, brand='Marker', name='Marker vMotion 11 GW', manufacturer_ref='6662U1.VA', image_url=None)
-                        binding_variant = dict(variant, length_cm=None, brake_width_mm=80)
+                    if pack and 0 <= pack['brake'] - waist <= 10:
+                        binding = dict(p, brand='Marker', name=pack['name'], manufacturer_ref=pack['reference'], image_url=None)
+                        binding_variant = dict(variant, length_cm=None, brake_width_mm=pack['brake'])
                         binding_offer = dict(offer, price_minor=None)
                         fit = (1, 1, 'Fixation vMotion appariée au ski et incluse dans le pack fabricant.')
-                        matches.append((binding, binding_variant, binding_offer, pack, offer['price_minor'], 80-waist, fit, True))
+                        matches.append((binding, binding_variant, binding_offer, pack, offer['price_minor'], pack['brake']-waist, fit, True))
                 if complete_boot and not matches:
                     rejected['association_non_documentee_ou_budget'] += 1
                     continue
@@ -411,6 +505,11 @@ class RecommendationEngine:
                         warnings.append('Ski seul : indiquez la norme et la longueur de semelle de vos chaussures pour rechercher une fixation.')
                         checks.append({'label': 'Chaussures à renseigner avant de rechercher un duo', 'status': 'pending'})
                     sid = f"{p['id']}:{variant['variant_key']}" + (f":{bp['id']}:{bv['variant_key']}" if bp else ':ski')
+                    reasons, tradeoffs = explain_ski(profile, length, waist, target, ability, radius)
+                    if bp:
+                        reasons.append(f'{fixation_note} Votre semelle de {profile["semelle_mm"]:g} mm entre dans sa plage publiée.')
+                    if included:
+                        tradeoffs.append('Le rail du pack limite le choix d’une autre fixation. Confirmez le montage avec le vendeur.')
                     options.append({'id': sid, 'ski': public_item(p, variant, offer),
                                     'binding': public_item(bp, bv, bo) if bp else None,
                                     'waist_mm': waist, 'radius_m': radius, 'total_price_minor': total,
@@ -418,10 +517,7 @@ class RecommendationEngine:
                                     'status': 'preselection', 'score': round(score * 100, 1),
                                     '_fit': base - .05 * economy, '_binding_terrain': fixation_terrain,
                                     '_length_gap': abs(length - target), '_width_gap': abs(waist - preferred_waist),
-                                    'reasons': [f"{length:g} cm : écart de {abs(length-target):.1f} cm au repère indicatif.",
-                                                f"Patin {waist:g} mm dans notre sélection {STYLE_LABELS[profile['style']]}.",
-                                                'Niveau du ski selon le fabricant : ' + ', '.join(specs(p, 'ability', 'level of practice'))]
-                                               + ([fixation_note] if bp else []),
+                                    'reasons': reasons, 'tradeoffs': tradeoffs, 'pack_alternative': alternate_pack,
                                     'checks': checks, 'warnings': warnings, '_features': features})
         options.sort(key=lambda x: (-x['score'], x['total_price_minor'], x['id']))
         selected = budget_choices(options, budget)
