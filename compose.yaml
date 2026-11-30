@@ -5,6 +5,9 @@ services:
     restart: unless-stopped
     environment:
       RECOMMENDER_API_URL: http://recommender:8000
+      SKING_LIVE_CATALOG: /catalog-live/catalog.json
+    volumes:
+      - catalogue_live:/catalog-live:ro
     depends_on:
       recommender:
         condition: service_healthy
@@ -25,10 +28,23 @@ services:
       context: .
       dockerfile: service/Dockerfile
     restart: unless-stopped
+    environment:
+      SKING_LIVE_CATALOG: /catalog-live/catalog.json
     volumes:
       - recommendation_state:/data
+      - catalogue_live:/catalog-live:ro
     networks:
       - application
+    labels:
+      traefik.enable: "false"
+
+  catalogue-updater:
+    build:
+      context: .
+      dockerfile: catalog/Dockerfile
+    restart: unless-stopped
+    volumes:
+      - catalogue_live:/catalog-live
     labels:
       traefik.enable: "false"
 
@@ -40,3 +56,4 @@ networks:
 
 volumes:
   recommendation_state:
+  catalogue_live:

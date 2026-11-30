@@ -2,13 +2,14 @@
 import hashlib
 import json
 import math
+import os
 import re
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-POLICY_VERSION = 'catalogue-v1'
+POLICY_VERSION = 'catalogue-v2'
 MAX_OFFER_AGE_DAYS = 7
 STYLE_LABELS = {'piste': 'piste', 'all_mountain': 'polyvalent', 'freeride': 'freeride'}
 BOOT_LABELS = {'alpine': 'ISO 5355 A', 'gripwalk': 'ISO 23223 A', 'touring': 'ISO 9523'}
@@ -143,6 +144,46 @@ def weight_range(product):
     return (float(match[1]), math.inf) if match else None
 
 
+def budget_choices(options, budget):
+    """Choose distinct comparisons around the best option within the budget."""
+    within = [option for option in options if option['total_price_minor'] <= budget]
+    if not within:
+        return []
+    anchor = max(within, key=lambda option: (option['score'], -option['total_price_minor']))
+    economy = [o for o in within if o['total_price_minor'] <= anchor['total_price_minor'] * .95
+               and o['_fit'] >= anchor['_fit'] - .12
+               and o['_fit'] * anchor['total_price_minor'] > anchor['_fit'] * o['total_price_minor']]
+    cheaper = max(economy, key=lambda o: (o['_fit'] + .35 * (1 - o['total_price_minor'] / budget),
+                                         -o['total_price_minor']), default=None)
+    upgrades = []
+    for option in options:
+        if option['total_price_minor'] <= budget or option['_fit'] < anchor['_fit'] + .035:
+            continue
+        gains = []
+        length_gain = anchor['_length_gap'] - option['_length_gap']
+        width_gain = anchor['_width_gap'] - option['_width_gap']
+        if length_gain >= 1:
+            gains.append(f'Longueur plus proche du repère de {length_gain:.1f} cm'.replace('.', ','))
+        if width_gain >= 3:
+            gains.append(f'Patin plus proche de la largeur recherchée de {width_gain:g} mm')
+        if gains:
+            upgrades.append((option, gains))
+    upgrade, gains = max(upgrades, key=lambda pair: (
+        (pair[0]['_fit'] - anchor['_fit']) / (pair[0]['total_price_minor'] - anchor['total_price_minor']),
+        pair[0]['score']), default=(None, []))
+    selected = []
+    for tier, option, explanation in (
+        ('budget', anchor, ['Meilleure adéquation dans votre budget.']),
+        ('upgrade', upgrade, gains),
+        ('value', cheaper, ['Économie par rapport au choix dans le budget, avec une adéquation proche.']),
+    ):
+        if option is not None:
+            selected.append(dict(option, tier=tier, budget_delta_minor=option['total_price_minor'] - budget,
+                                 comparison_delta_minor=option['total_price_minor'] - anchor['total_price_minor'],
+                                 comparison=explanation))
+    return selected
+
+
 def public_item(product, variant, offer):
     return {'product_id': product['id'], 'name': product['name'], 'brand': product['brand'],
             'manufacturer_ref': product['manufacturer_ref'], 'variant_key': variant['variant_key'],
@@ -155,14 +196,17 @@ def public_item(product, variant, offer):
 class RecommendationEngine:
     def __init__(self, catalog_path=None, learner=None):
         self.path = Path(catalog_path or ROOT / 'catalog/data/catalog.json')
+        live = os.environ.get('SKING_LIVE_CATALOG') if catalog_path is None else None
+        self.live = Path(live) if live else None
         self.learner = learner
         self._mtime = None
         self._products = []
 
     def products(self):
-        mtime = self.path.stat().st_mtime_ns
+        path = self.live if self.live and self.live.is_file() else self.path
+        mtime = (path, path.stat().st_mtime_ns)
         if mtime != self._mtime:
-            products = json.loads(self.path.read_text())['products']
+            products = json.loads(path.read_text())['products']
             self._products, self._mtime = products, mtime
         return self._products
 
@@ -171,6 +215,7 @@ class RecommendationEngine:
         products = self.products()
         target = target_length(profile)
         budget = round(profile['budget'] * 100)
+        max_price = budget + min(budget // 10, 10000)
         low, high, preferred_waist = WIDTHS[profile['style']]
         # The desired width varies with pace/ability within the style's envelope.
         preferred_waist += (profile['niveau'] - 2) * 1.5
@@ -221,7 +266,7 @@ class RecommendationEngine:
                 if not length or not waist or not low <= waist <= high or abs(length - target) > 8:
                     rejected['dimensions_hors_selection'] += 1
                     continue
-                if offer['price_minor'] > budget:
+                if offer['price_minor'] > max_price:
                     rejected['budget'] += 1
                     continue
                 mount = mounting(p, variant)
@@ -234,7 +279,7 @@ class RecommendationEngine:
                         if not 0 <= clearance <= 10:
                             continue
                         total = offer['price_minor'] + bo['price_minor']
-                        if total > budget:
+                        if total > max_price:
                             continue
                         matches.append((bp, bv, bo, ba, total, clearance))
                 if complete_boot and not matches:
@@ -252,7 +297,7 @@ class RecommendationEngine:
                     ability_fit = 1 if profile['niveau'] in ability else .7
                     if bp:
                         ability_fit = .75 * ability_fit + .25 * (1 if profile['niveau'] in levels(bp) else .7)
-                    economy = 1 - total / max(budget, 1)
+                    economy = max(0, 1 - total / budget)
                     brake_fit = 1 - clearance / 15 if bp else 0
                     if bp and profile['din'] is not None:
                         margin = min(profile['din'] - ba['din_min'], ba['din_max'] - profile['din']) / max(.5, (ba['din_max'] - ba['din_min']) / 2)
@@ -263,8 +308,7 @@ class RecommendationEngine:
                                 profile['rythme'] == 'sportif', profile['rythme'] == 'tranquille', bool(bp), base]
                     learned = self.learner.predict(features) if self.learner else None
                     score = base if learned is None else .92 * base + .08 * learned
-                    checks = [{'label': 'Variante disponible et prix daté', 'status': 'pass'},
-                              {'label': 'Budget respecté', 'status': 'pass'}]
+                    checks = [{'label': 'Variante disponible et prix daté', 'status': 'pass'}]
                     warnings = []
                     if bp:
                         checks += [{'label': f"Norme {BOOT_LABELS[profile['norme_semelle']]} publiée pour la fixation", 'status': 'pass'},
@@ -285,21 +329,14 @@ class RecommendationEngine:
                                     'waist_mm': waist, 'radius_m': radius, 'total_price_minor': total,
                                     'currency': 'EUR', 'price_scope': 'duo' if bp else 'ski_only',
                                     'status': 'preselection', 'score': round(score * 100, 1),
+                                    '_fit': base - .09 * economy,
+                                    '_length_gap': abs(length - target), '_width_gap': abs(waist - preferred_waist),
                                     'reasons': [f"{length:g} cm : écart de {abs(length-target):.1f} cm au repère indicatif.",
                                                 f"Patin {waist:g} mm dans notre sélection {STYLE_LABELS[profile['style']]}.",
-                                                'Niveau fabricant : ' + ', '.join(specs(p, 'ability', 'level of practice')),
-                                                f"{'Duo' if bp else 'Ski'} à {total / 100:.2f} € hors livraison et montage."],
-                                    'checks': checks, 'warnings': warnings, '_features': features,
-                                    '_family': ' '.join(re.sub(r'\b(20\d\d|grey|gray|teal|purple|orange|black|white|pink|red|blue|yellow|green|rose)\b', '', norm(p['name'])).split())})
+                                                'Niveau fabricant : ' + ', '.join(specs(p, 'ability', 'level of practice'))],
+                                    'checks': checks, 'warnings': warnings, '_features': features})
         options.sort(key=lambda x: (-x['score'], x['total_price_minor'], x['id']))
-        selected, families = [], set()
-        for option in options:
-            if option['_family'] in families:
-                continue
-            families.add(option.pop('_family'))
-            selected.append(option)
-            if len(selected) == 3:
-                break
+        selected = budget_choices(options, budget)
         grouped_profile = dict(profile, taille_cm=round(profile['taille_cm']/5)*5,
                                poids_kg=round(profile['poids_kg']/5)*5, budget=round(profile['budget']/100)*100,
                                semelle_mm=round(profile['semelle_mm']/10)*10 if profile['semelle_mm'] else None)
@@ -307,14 +344,18 @@ class RecommendationEngine:
         for option in selected:
             if self.learner:
                 option['feedback_token'] = self.learner.token(option['id'], option['_features'], group)
-            option.pop('_features')
+            for key in ('_features', '_fit', '_length_gap', '_width_gap'):
+                option.pop(key)
         message = ''
-        if not selected:
+        if not any(available_offers(p, timestamp) for p in products):
+            message = 'Nous actualisons les prix et les stocks. Les recommandations reprendront dès que des offres auront été vérifiées.'
+        elif not selected:
             message = ('Aucun duo suffisamment documenté ne respecte ce profil et ce budget. Consultez le catalogue ou demandez une sélection en magasin.' if complete_boot else
                        'Aucune variante suffisamment documentée ne correspond à ce profil et ce budget. Aucun critère n’a été assoupli automatiquement.')
         return {'policy_version': POLICY_VERSION, 'engine': 'hybrid' if self.learner and self.learner.active else 'explainable',
                 'target_length_cm': target, 'length_window_cm': [round(target-8, 1), round(target+8, 1)],
                 'recommendations': selected, 'message': message,
+                'upgrade_limit_minor': max_price - budget,
                 'mode': 'duo' if complete_boot else 'ski_only',
                 'notice': 'Présélection indicative pour adultes ; le repère de longueur et le classement ne constituent pas une validation en atelier.',
                 'learning': self.learner.status() if self.learner else {'active': False},

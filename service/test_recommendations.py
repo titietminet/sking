@@ -6,7 +6,7 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from service.engine import RecommendationEngine
+from service.engine import RecommendationEngine, budget_choices
 from service.learning import PreferenceLearner
 
 
@@ -33,6 +33,20 @@ PROFILE = dict(adulte=True, taille_cm=178, poids_kg=75, niveau=2, style='all_mou
 
 
 class EngineTests(unittest.TestCase):
+    def test_budget_comparison_requires_real_savings_and_measurable_upgrade(self):
+        def choice(price, fit, gap):
+            return {'total_price_minor': price, 'score': fit * 100,
+                    '_fit': fit, '_length_gap': gap, '_width_gap': 5}
+
+        result = budget_choices([
+            choice(90000, .72, 5), choice(96000, .78, 3),
+            choice(81000, .69, 6), choice(60000, .40, 8),
+            choice(93000, .81, 5),  # Higher score alone is insufficient.
+        ], 90000)
+        self.assertEqual([(o['tier'], o['budget_delta_minor']) for o in result],
+                         [('budget', 0), ('upgrade', 6000), ('value', -9000)])
+        self.assertEqual(budget_choices([choice(95000, .79, 1)], 90000), [])
+
     def run_engine(self, ski=None, binding=None, profile=None, learner=None):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'catalog.json'

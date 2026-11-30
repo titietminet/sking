@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
 export type Specification = { label: string; value: string; source_url: string };
@@ -44,11 +44,16 @@ export type Product = {
 };
 
 let products: Product[] | undefined;
+let snapshot = "";
 
 export function getProducts(): Product[] {
-  if (!products) {
-    const file = path.join(process.cwd(), "catalog/data/catalog.json");
+  const live = process.env.SKING_LIVE_CATALOG;
+  const file = live && existsSync(live) ? live : path.join(process.cwd(), "catalog/data/catalog.json");
+  const stat = statSync(file);
+  const version = `${file}:${stat.ino}:${stat.mtimeMs}`;
+  if (!products || snapshot !== version) {
     products = (JSON.parse(readFileSync(file, "utf8")) as { products: Product[] }).products;
+    snapshot = version;
   }
   return products.filter((product) => availableOffers(product).length > 0);
 }

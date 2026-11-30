@@ -67,6 +67,13 @@ effective, le débattement, le montage et les essais de déclenchement nécessit
 une vérification en atelier avec les chaussures. La norme seule ne suffit pas
 à établir tous ces points.
 
+Le budget cible sert de plafond pour le choix principal. Une option économique
+peut apparaître si elle coûte au moins 5 % de moins, garde une adéquation proche
+et offre une meilleure adéquation estimée par euro. L’alternative au-dessus
+est limitée à 10 % du budget, au plus 100 €. Elle exige une amélioration
+mesurable de la longueur ou du patin et un gain d’adéquation global. Les trois
+places sont indépendantes et une alternative peut manquer.
+
 ## Classement et petit modèle apprenant
 
 Le classement initial combine écart au repère de longueur, largeur adaptée au
@@ -115,8 +122,13 @@ docker compose exec recommender python -m service.train_model
 ## Actualiser le catalogue
 
 Voir [catalog/README.md](catalog/README.md) pour les sources, limites et imports.
-L’actualisation des prix et stocks reste manuelle. Après import et enrichissement,
-reconstruire les deux services pour publier le nouveau snapshot JSON.
+Le service Compose `catalogue-updater` revérifie les offres EUR déjà connues au
+démarrage puis toutes les 48 heures après chaque collecte. Il respecte la
+cadence des fabricants et publie progressivement les résultats dans un volume
+partagé en lecture seule par les deux applications. Les prix et stocks non
+revérifiés expirent au bout de sept jours. L’import de nouveaux modèles ou
+de nouvelles variantes se lance avec les commandes suivantes, puis nécessite
+la reconstruction des images.
 
 ```bash
 python3 catalog/import_catalog.py --refresh

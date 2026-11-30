@@ -92,7 +92,7 @@ export default async function CataloguePage({ searchParams }: { searchParams: Pr
           <span aria-current="page">Page {page} sur {pages}</span>
           {page < pages ? <Link href={pageUrl(page + 1)} scroll>Suivant →</Link> : <span />}
         </nav>}
-      </> : <div className="catalogue-empty"><h3>Aucun modèle trouvé.</h3><p>Essayez un autre nom ou élargissez vos filtres.</p><Link href="/catalogue" className="catalogue-primary-link">Voir tout le catalogue →</Link></div>}
+      </> : <div className="catalogue-empty"><h3>{products.length ? "Aucun modèle trouvé." : "Disponibilités en cours de vérification"}</h3><p>{products.length ? "Essayez un autre nom ou élargissez vos filtres." : "Les offres apparaîtront dès leur confirmation par les fabricants."}</p>{products.length > 0 && <Link href="/catalogue" className="catalogue-primary-link">Voir tout le catalogue →</Link>}</div>}
     </div>
   </main>;
 }
