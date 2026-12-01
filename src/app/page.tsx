@@ -5,7 +5,7 @@ import Link from "next/link";
 import ProductImage from "./catalogue/product-image";
 
 type Mode = "duo" | "ski_only";
-type Profile = { level: string; terrain: string; height: string; weight: string; boot: string; budget: string; norm: string; din: string; pace: string; mode: Mode };
+type Profile = { level: string; terrain: string; height: string; weight: string; boot: string; budget: string; norm: string; din: string; pace: string; priority: string; mode: Mode };
 type Equipment = { product_id: number; name: string; length_cm: number | null; brake_width_mm: number | null; price_minor: number | null; offer_url: string; checked_at: string; catalogue_url: string; image_url: string | null };
 type Tier = "budget" | "upgrade" | "value";
 const tierLabels: Record<Tier, string> = { budget: "Dans le budget", upgrade: "Pour aller plus loin", value: "Meilleur rapport qualité-prix" };
@@ -25,13 +25,18 @@ const ridingStyles = [
   { value: "all_mountain", title: "Polyvalent", detail: <>Un peu de piste,<br />un peu d’ailleurs</> },
   { value: "freeride", title: "Freeride", detail: <>Poudreuse et<br />grands espaces</> },
 ];
+const terrainPriorities: Record<string, { label: string; choices: [string, string][] }> = {
+  piste: { label: "Vos virages", choices: [["virages_courts", "Virages courts"], ["grandes_courbes", "Grandes courbes"]] },
+  all_mountain: { label: "Votre terrain préféré", choices: [["piste", "Surtout sur piste"], ["neige_souple", "Surtout en neige souple"]] },
+  freeride: { label: "Votre neige préférée", choices: [["neige_variable", "Neige variable"], ["neige_profonde", "Poudreuse profonde"]] },
+};
 
 function Mountain({ entering }: { entering: boolean }) {
   return <div className={`mountain-scene ${entering ? "is-entering" : ""}`} aria-hidden="true" />;
 }
 
 export default function Home() {
-  const [profile, setProfile] = useState<Profile>({ level: "intermédiaire", terrain: "all_mountain", height: "", weight: "", boot: "", budget: "", norm: "unknown", din: "", pace: "equilibre", mode: "duo" });
+  const [profile, setProfile] = useState<Profile>({ level: "intermédiaire", terrain: "all_mountain", height: "", weight: "", boot: "", budget: "", norm: "unknown", din: "", pace: "equilibre", priority: "equilibre", mode: "duo" });
   const [entered, setEntered] = useState(false);
   const [recommendations, setRecommendations] = useState<Setup[]>([]);
   const [targetLength, setTargetLength] = useState<number | null>(null);
@@ -112,6 +117,7 @@ export default function Home() {
           style: profile.terrain,
           budget: profile.budget ? Number(profile.budget) : null,
           rythme: profile.pace,
+          priorite: profile.priority,
           norme_semelle: mode === "duo" ? profile.norm : "unknown",
           semelle_mm: mode === "duo" && profile.boot ? Number(profile.boot) : null,
           din: mode === "duo" && profile.din ? Number(profile.din) : null,
@@ -177,12 +183,21 @@ export default function Home() {
           <legend>Votre terrain</legend>
           <p className="section-description">Le terrain sur lequel vous aimez passer la journée.</p>
           <div className="style-grid">
-            {ridingStyles.map((style) => <button className={`style-card ${profile.terrain === style.value ? "selected" : ""}`} type="button" key={style.value} aria-pressed={profile.terrain === style.value} onClick={() => update("terrain", style.value)}>
+            {ridingStyles.map((style) => <button className={`style-card ${profile.terrain === style.value ? "selected" : ""}`} type="button" key={style.value} aria-pressed={profile.terrain === style.value} onClick={() => {
+              setProfile((current) => current.terrain === style.value ? current : { ...current, terrain: style.value, priority: "equilibre" });
+            }}>
               <img src={profile.terrain === style.value ? "/assets/style-selected.svg" : "/assets/style-unselected.svg"} alt="" />
               <strong>{style.title}</strong>
               <span>{style.detail}</span>
             </button>)}
           </div>
+          <label className="select-field">
+            <span>{terrainPriorities[profile.terrain].label} <span className="optional">FACULTATIF</span></span>
+            <select value={profile.priority} onChange={(e) => update("priority", e.target.value)}>
+              <option value="equilibre">Sans préférence</option>
+              {terrainPriorities[profile.terrain].choices.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </label>
         </fieldset>
 
         <fieldset className="form-section level-section">

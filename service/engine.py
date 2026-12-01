@@ -4,12 +4,15 @@ import json
 import math
 import os
 import re
+import unicodedata
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
+from .learning import LEARNED_WEIGHT
+
 ROOT = Path(__file__).resolve().parents[1]
-POLICY_VERSION = 'catalogue-v7'
+POLICY_VERSION = 'catalogue-v8'
 MAX_OFFER_AGE_DAYS = 7
 PREFERRED_BUDGET_MARGIN_PERCENT = 15
 COMPARABLE_FIT_MARGIN = .12
@@ -26,7 +29,10 @@ ALPINE_BINDINGS = {
 REVIEWED_BINDING_LEVELS = {('Marker', '7522A1'): {3, 4}, ('Marker', '6720S'): {2, 3}}
 EXPERT_BINDINGS_NEED_DIN = {('Marker', ref) for ref in ('7624Y1', '7924Y1', '7625Z1')}
 WIDTHS = {'piste': (65, 90, 76), 'all_mountain': (75, 105, 88), 'freeride': (90, 120, 103)}
-OFFSETS = {'piste': (-12, -7, -5, 0), 'all_mountain': (-10, -5, 0, 3), 'freeride': (-5, 0, 2, 5)}
+OFFSETS = {'piste': (-14, -10, -7, -5), 'all_mountain': (-10, -5, 0, 3), 'freeride': (-5, 0, 2, 5)}
+WAIST_PREFERENCES = {'all_mountain': {'piste': -7, 'neige_souple': 7},
+                     'freeride': {'neige_variable': -5, 'neige_profonde': 6}}
+TURN_PREFERENCES = {'virages_courts': 13.5, 'grandes_courbes': 19}
 # Reviewed manufacturer offer variants. Pandora's product-level Shape is
 # 125–85–115. K2 explicitly lists the flat version; its rail packs use other SKUs.
 # https://lineskis.com/en-us/p/pandora-85-skis-ln261767
@@ -53,7 +59,8 @@ REVIEWED_PACKS = {
 
 
 def norm(value):
-    return re.sub(r'[^a-z0-9]+', ' ', str(value).lower()).strip()
+    value = unicodedata.normalize('NFKD', str(value).lower())
+    return re.sub(r'[^a-z0-9]+', ' ', ''.join(c for c in value if not unicodedata.combining(c))).strip()
 
 
 def specs(product, *labels):
@@ -68,10 +75,11 @@ def target_length(profile):
 
 
 def levels(product):
-    raw = ' '.join(specs(product, 'ability', 'level of practice')).lower()
-    return {i for i, names in enumerate([('beginner', 'débutant'), ('intermediate', 'intermédiaire'),
-                                        ('advanced', 'confirmé'), ('expert', 'professional')], 1)
-            if any(name in raw for name in names)}
+    raw = set(norm(' '.join(specs(product, 'ability', 'level of practice'))).split())
+    explicit = {i for i, names in enumerate([{'beginner', 'debutant'}, {'intermediate', 'intermediaire'},
+                                            {'advanced', 'confirme', 'avance'}, {'expert', 'professional'}], 1)
+                if raw & names}
+    return set(range(min(explicit), max(explicit) + 1)) if explicit else set()
 
 
 def binding_fit(product, profile, ability):
@@ -83,6 +91,8 @@ def binding_fit(product, profile, ability):
         terrain = .85
     elif style == 'all_mountain' and 'freeride' in uses:
         terrain = .7
+    elif style == 'freeride' and 'all_mountain' in uses:
+        terrain = .7
     else:
         terrain = .5
     level = 1 if profile['niveau'] in ability else .65
@@ -90,14 +100,18 @@ def binding_fit(product, profile, ability):
 
 
 def practices(product):
-    raw = ' '.join(specs(product, 'ski category', 'best for', 'best for ski',
-                         'catalogue category', 'category - bindings')).lower()
-    result = set()
-    for style, words in {'piste': ('piste', 'groomer', 'carving'),
-                         'all_mountain': ('all mountain', 'all-mountain', 'allmountain'),
-                         'freeride': ('freeride', 'powder', 'big mountain')}.items():
-        if any(word in raw for word in words):
-            result.add(style)
+    def classified(entries):
+        raw = norm(' '.join(entries))
+        raw = re.sub(r'\b(?:off piste|hors piste)\b', 'freeride', raw)
+        patterns = {'piste': r'\b(?:piste|groomers?|carving)\b',
+                    'all_mountain': r'\b(?:all mountain|allmountain|all terrain|tout terrain|polyvalent)\b',
+                    'freeride': r'\b(?:freeride|powder|big mountain|poudreuse)\b'}
+        return {style for style, pattern in patterns.items() if re.search(pattern, raw)}
+
+    primary = specs(product, 'ski category', 'best for', 'best for ski', 'category - bindings')
+    result = classified(primary)
+    if not result and not re.search(r'\b(?:touring|randonnee|freestyle|race|competition|park)\b', norm(' '.join(primary))):
+        result = classified(specs(product, 'catalogue category'))
     if {'piste', 'freeride'} <= result:
         result.add('all_mountain')
     return result
@@ -106,12 +120,12 @@ def practices(product):
 def adult_recreational(product):
     name = norm(product['name'])
     age = ' '.join(specs(product, 'age')).lower()
-    if re.search(r'\b(jr|junior|juniors|juvy|kid|kids|youth|fis|r22|competition|racing|wc)\b', name):
+    if re.search(r'\b(jr|junior|juniors|juvy|kid|kids|youth|fis|r22|competition|racing|worldcup|world cup|wc)\b', name):
         return False
     if any(word in age for word in ('youth', 'junior', 'child')):
         return False
-    practice = ' '.join(specs(product, 'ski category', 'category - bindings')).lower()
-    if any(word in practice for word in ('touring', 'race competition', 'fis')):
+    practice = norm(' '.join(specs(product, 'ski category', 'category - bindings')))
+    if re.search(r'\b(?:touring|randonnee|race competition|fis)\b', practice):
         return False
     if re.search(r'\b(tour|touring|escaper|rise|alpinist|kingpin|cruise)\b', name):
         return False
@@ -156,9 +170,12 @@ def available_offers(product, timestamp):
 
 
 def offered_variants(product, timestamp):
+    by_key = {}
+    for offer in sorted(available_offers(product, timestamp), key=lambda o: (o['price_minor'], o['source_url'])):
+        by_key.setdefault(offer['variant_key'], offer)
     for variant in product['variants']:
         keys = {variant['variant_key'], variant.get('manufacturer_ref')} - {None, ''}
-        offers = [o for o in available_offers(product, timestamp) if o['variant_key'] in keys]
+        offers = [by_key[key] for key in keys if key in by_key]
         if offers:
             yield variant, min(offers, key=lambda o: (o['price_minor'], o['source_url']))
 
@@ -172,7 +189,20 @@ def dimensions(product, variant):
         raw = variant.get('attributes', {}).get('Sidecut Waist (mm)', '')
         if re.fullmatch(r'\d+(?:\.\d+)?', raw):
             waist = float(raw)
-    return waist or reviewed_flat_width(product, variant), row.get('radius_m')
+    radius = row.get('radius_m')
+    evidence = row.get('waist_evidence') or {}
+    if radius is None and product['brand'] == 'Völkl':
+        length = re.fullmatch(r'(\d+(?:\.\d+)?)\s*cm', evidence.get('label', ''))
+        if length and float(length[1]) == variant['length_cm']:
+            value = evidence.get('value', '')
+            # Völkl publishes either a single radius or a central R3 in the same size row.
+            match = re.search(r'\(R3\)\s*(\d+(?:\.\d+)?)\s*m\b', value)
+            if not match:
+                match = next((found for cell in value.split('|')
+                              if (found := re.fullmatch(r'\s*-?\s*(\d+(?:\.\d+)?)\s*m\s*-?\s*', cell))), None)
+            if match:
+                radius = float(match[1])
+    return waist or reviewed_flat_width(product, variant), radius
 
 
 def reviewed_flat_width(product, variant):
@@ -192,7 +222,8 @@ def binding_matches(technical, profile):
     din = profile['din']
     norm = profile['norme_semelle']
     return (bool(technical.get('boot_norms')) and (norm == 'unknown' or BOOT_LABELS.get(norm) in technical['boot_norms'])
-            and low is not None and high is not None and (length is None or low <= length <= high)
+            and low is not None and high is not None and low <= high
+            and (length is None or low <= length <= high)
             and din_min is not None and din_max is not None and din_min < din_max
             and (din is None or din_min <= din <= din_max))
 
@@ -245,7 +276,7 @@ def fr_number(value):
     return f'{value:g}'.replace('.', ',')
 
 
-def explain_ski(profile, length, waist, target, ability):
+def explain_ski(profile, length, waist, target, ability, radius=None):
     gap = length - target
     narrow = waist <= {'piste': 80, 'all_mountain': 90, 'freeride': 100}[profile['style']]
     compromise = 'Moins de portance en poudreuse.' if narrow else 'Changements de carre moins vifs sur piste.'
@@ -262,13 +293,26 @@ def explain_ski(profile, length, waist, target, ability):
         width_note = 'pour mieux flotter en neige souple'
     if profile['niveau'] > max(ability):
         compromise = 'Ce ski accessible peut limiter une pratique sportive.'
-    return [
+    reasons = [
         f'Pour vos {fr_number(profile["taille_cm"])} cm et {fr_number(profile["poids_kg"])} kg, {length:g} cm {length_note}.',
         f'{waist:g} mm sous le pied {width_note}.',
-    ], [compromise]
+    ]
+    turn = profile.get('priorite')
+    if profile['style'] == 'piste' and radius is not None and turn in TURN_PREFERENCES:
+        behavior = 'favorise les virages courts' if radius <= 15 else 'favorise les grandes courbes' if radius >= 18 else 'convient aux virages moyens'
+        reasons.append(f'Le rayon de {fr_number(radius)} m {behavior}.')
+    return reasons, [compromise]
 
 
 def weight_range(product):
+    minimum = specs(product, 'skier weight min')
+    maximum = specs(product, 'skier weight max')
+    bounds = [re.fullmatch(r'\s*(\d+(?:[.,]\d+)?)\s*kg\s*', values[0], re.I) if values else None
+              for values in (minimum, maximum)]
+    if any(bounds):
+        low = float(bounds[0][1].replace(',', '.')) if bounds[0] else 0
+        high = float(bounds[1][1].replace(',', '.')) if bounds[1] else math.inf
+        return low, high
     values = specs(product, "recom. skier's weight")
     if not values:
         return None
@@ -286,6 +330,13 @@ def weight_range(product):
 
 def budget_choices(options, budget):
     """Prefer an option near the target price when its fit is comparable."""
+    # Identical equipment can be sold at different prices under different colour SKUs.
+    by_setup = {}
+    for option in sorted(options, key=lambda o: (o['total_price_minor'], -o['score'])):
+        key = option.get('_setup')
+        if key is not None:
+            by_setup.setdefault(key, option)
+    options = [option for option in options if option.get('_setup') is None or by_setup[option['_setup']] is option]
     within = [option for option in options if budget is None or option['total_price_minor'] <= budget]
     if not within:
         return []
@@ -311,6 +362,8 @@ def budget_choices(options, budget):
             gains.append('Longueur plus proche de votre repère.')
         if width_gain >= 3:
             gains.append('Largeur mieux adaptée à votre terrain.')
+        if option.get('_turn_fit', 0) - anchor.get('_turn_fit', 0) >= .25:
+            gains.append('Rayon plus proche de votre préférence de virage.')
         if option.get('_binding_terrain', 0) >= .85 and option['_binding_terrain'] - anchor.get('_binding_terrain', 0) >= .3 - 1e-9:
             gains.append('Fixation mieux adaptée à votre terrain.')
         if gains:
@@ -336,7 +389,7 @@ def budget_choices(options, budget):
                     benefit = 'mieux flotter en poudreuse' if waist_delta > 0 else 'tourner plus vite sur piste'
                     explanation.append(f'{abs(waist_delta):g} mm de {"plus" if waist_delta > 0 else "moins"} sous le pied pour {benefit}.')
                 if not length_delta and not waist_delta:
-                    explanation.append('Mêmes dimensions que le choix principal.')
+                    explanation.append('Même longueur et même largeur que le choix principal.')
                 if option['price_scope'] != anchor['price_scope']:
                     explanation.append('Fixation incluse.' if option['price_scope'] == 'pack' else 'Fixation vendue séparément.')
                 elif option.get('binding') and anchor.get('binding') and option['binding']['manufacturer_ref'] != anchor['binding']['manufacturer_ref']:
@@ -384,8 +437,12 @@ class RecommendationEngine:
         allowance = min(budget // 10, 10000) if budget is not None else 0
         max_price = budget + allowance if budget is not None else math.inf
         low, high, preferred_waist = WIDTHS[profile['style']]
-        # The desired width varies with pace/ability within the style's envelope.
-        preferred_waist += (profile['niveau'] - 2) * 1.5
+        style = profile['style']
+        priority = profile.get('priorite', 'equilibre')
+        preferred_waist += (profile['niveau'] - 2) * (-1 if style == 'piste' else 1.5)
+        preferred_waist += WAIST_PREFERENCES.get(style, {}).get(priority, 0)
+        turn_target = TURN_PREFERENCES.get(priority) if style == 'piste' else None
+        turn_weight = .10 if turn_target is not None else 0
         rejected = Counter()
         bindings = []
         mode = profile.get('mode', 'duo')
@@ -425,6 +482,10 @@ class RecommendationEngine:
                 continue
             if not adult_recreational(p):
                 rejected['public_ou_pratique_specialisee'] += 1
+                continue
+            skier_weights = weight_range(p)
+            if skier_weights and not skier_weights[0] <= profile['poids_kg'] <= skier_weights[1]:
+                rejected['poids_hors_plage'] += 1
                 continue
             ability = REVIEWED_SKI_LEVELS.get((p['brand'], p['manufacturer_ref']), levels(p))
             if not ability or profile['niveau'] < min(ability):
@@ -468,29 +529,31 @@ class RecommendationEngine:
                         rejected['ski_nu_non_documente'] += 1
                         continue
                     matches = [(None, None, None, None, offer['price_minor'], 0, (0, 0), False)]
+                length_fit = max(0, 1 - abs(length - target) / 9)
+                width_fit = max(0, 1 - abs(waist - preferred_waist) / 22)
+                ability_fit = 1 - .25 * min(abs(profile['niveau'] - level) for level in ability)
+                turn_fit = (max(0, 1 - abs(radius - turn_target) / 8)
+                            if radius is not None and turn_target is not None else .65)
+                ski_fit = ((.44 - turn_weight) * length_fit + .25 * width_fit
+                           + .31 * ability_fit + turn_weight * turn_fit)
                 for bp, bv, bo, ba, total, clearance, fit, included in matches:
                     cheapest = total if cheapest is None else min(cheapest, total)
                     if total > max_price:
                         rejected['budget'] += 1
                         continue
-                    length_fit = max(0, 1 - abs(length - target) / 9)
-                    width_fit = max(0, 1 - abs(waist - preferred_waist) / 22)
-                    ability_fit = 1 if profile['niveau'] in ability else .7
                     fixation_fit, fixation_terrain = fit
                     economy = max(0, 1 - total / budget) if budget is not None else 0
                     brake_fit = 1 - clearance / 15 if bp else 0
-                    if bp and profile['din'] is not None:
-                        margin = min(profile['din'] - ba['din_min'], ba['din_max'] - profile['din']) / max(.5, (ba['din_max'] - ba['din_min']) / 2)
-                        brake_fit = .7 * brake_fit + .3 * margin
-                    base = (.44 * length_fit + .22 * width_fit + .12 * ability_fit
-                            + .05 * economy + .05 * brake_fit + .12 * (fixation_fit if bp else ability_fit))
-                    profile_fit = (ability_fit + fixation_fit) / 2 if bp else ability_fit
-                    features = [length_fit, width_fit, profile_fit, economy, brake_fit,
-                                profile['niveau'] / 4, profile['style'] == 'piste', profile['style'] == 'freeride',
+                    fit_score = .80 * ski_fit + .17 * fixation_fit + .03 * brake_fit if bp else ski_fit
+                    base = .97 * fit_score + .03 * economy
+                    features = [length_fit, width_fit, ability_fit, turn_fit, fixation_fit, fixation_terrain,
+                                brake_fit, economy, profile['niveau'] / 4, style == 'piste', style == 'freeride',
                                 profile['rythme'] == 'sportif', profile['rythme'] == 'tranquille', bool(bp), base]
                     learned = self.learner.predict(features) if self.learner else None
-                    score = base if learned is None else .92 * base + .08 * learned
+                    score = base if learned is None else (1 - LEARNED_WEIGHT) * base + LEARNED_WEIGHT * learned
                     checks = [{'label': 'Variante disponible et prix daté', 'status': 'pass'}]
+                    if skier_weights:
+                        checks.append({'label': 'Poids dans la plage publiée pour le ski', 'status': 'pass'})
                     warnings = []
                     if bp:
                         checks += [{'label': f"Norme {boot_norm} acceptée" if boot_norm else 'Norme des chaussures',
@@ -507,7 +570,7 @@ class RecommendationEngine:
                     else:
                         checks.append({'label': 'Ski vendu sans fixation', 'status': 'pass'})
                     sid = f"{p['id']}:{variant['variant_key']}" + (f":{bp['id']}:{bv['variant_key']}" if bp else ':ski')
-                    reasons, tradeoffs = explain_ski(profile, length, waist, target, ability)
+                    reasons, tradeoffs = explain_ski(profile, length, waist, target, ability, radius)
                     if included:
                         reasons.append('Fixation assortie et incluse par le fabricant.')
                     elif bp and fixation_terrain >= .85:
@@ -517,7 +580,9 @@ class RecommendationEngine:
                                     'waist_mm': waist, 'radius_m': radius, 'total_price_minor': total,
                                     'currency': 'EUR', 'price_scope': 'pack' if included else 'duo' if bp else 'ski_only',
                                     'status': 'preselection', 'score': round(score * 100, 1),
-                                    '_fit': base - .05 * economy, '_binding_terrain': fixation_terrain,
+                                    '_fit': fit_score, '_binding_terrain': fixation_terrain, '_turn_fit': turn_fit,
+                                    '_setup': (p['id'], length, waist, radius, included,
+                                               (bp['brand'], bp['manufacturer_ref'], bv['brake_width_mm']) if bp else None),
                                     '_length_gap': abs(length - target), '_width_gap': abs(waist - preferred_waist),
                                     'reasons': reasons, 'tradeoffs': tradeoffs, 'pack_alternative': alternate_pack,
                                     'checks': checks, 'warnings': warnings, '_features': features,
@@ -532,7 +597,7 @@ class RecommendationEngine:
         for option in selected:
             if self.learner:
                 option['feedback_token'] = self.learner.token(option['id'], option['_features'], group)
-            for key in ('_features', '_fit', '_length_gap', '_width_gap', '_binding_terrain'):
+            for key in ('_features', '_fit', '_length_gap', '_width_gap', '_binding_terrain', '_turn_fit', '_setup'):
                 option.pop(key)
         message = ''
         if not any(available_offers(p, timestamp) for p in products):

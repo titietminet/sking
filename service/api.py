@@ -40,6 +40,8 @@ class SkiProfile(BaseModel):
     budget: float | None = Field(default=None, ge=100, le=10000)
     mode: Literal['duo', 'ski_only'] = 'duo'
     rythme: Literal['tranquille', 'equilibre', 'sportif'] = 'equilibre'
+    priorite: Literal['equilibre', 'virages_courts', 'grandes_courbes', 'piste',
+                      'neige_souple', 'neige_variable', 'neige_profonde'] = 'equilibre'
     norme_semelle: Literal['unknown', 'alpine', 'gripwalk', 'touring'] = 'unknown'
     semelle_mm: float | None = Field(default=None, ge=200, le=400)
     din: float | None = Field(default=None, ge=.5, le=20)

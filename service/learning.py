@@ -16,7 +16,8 @@ import threading
 import time
 from pathlib import Path
 
-FEATURE_VERSION, FEATURE_COUNT = 2, 12
+FEATURE_VERSION, FEATURE_COUNT = 3, 15
+LEARNED_WEIGHT = .08
 MIN_FEEDBACK, MIN_GROUPS, MIN_CLASS = 200, 40, 40
 logger = logging.getLogger(__name__)
 
@@ -26,6 +27,7 @@ class PreferenceLearner:
         self.directory = Path(state_dir)
         self.directory.mkdir(parents=True, exist_ok=True)
         self.database = self.directory / 'feedback.sqlite3'
+        self.model_path = self.directory / f'preference_v{FEATURE_VERSION}.joblib'
         key_file = self.directory / 'signing.key'
         try:
             fd = os.open(key_file, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
@@ -51,7 +53,7 @@ class PreferenceLearner:
         return sqlite3.connect(self.database, timeout=10)
 
     def _load(self):
-        path = self.directory / 'preference.joblib'
+        path = self.model_path
         if not path.exists() or self._model_mtime == path.stat().st_mtime_ns:
             return
         try:
@@ -150,27 +152,34 @@ class PreferenceLearner:
             baseline = make_pipeline(StandardScaler(), LogisticRegression(C=.1, max_iter=500))
             model.fit(x, y)
             baseline.fit(x[:, -1:], y)
-            probabilities = model.predict_proba(vx)[:, 1]
-            loss, baseline_loss = float(log_loss(vy, probabilities)), float(log_loss(vy, baseline.predict_proba(vx[:, -1:])[:, 1]))
-            auc = float(roc_auc_score(vy, probabilities))
+            learned = model.predict_proba(vx)[:, 1]
+            baseline_probabilities = baseline.predict_proba(vx[:, -1:])[:, 1]
+            probabilities = (1 - LEARNED_WEIGHT) * baseline_probabilities + LEARNED_WEIGHT * learned
+            loss, baseline_loss = float(log_loss(vy, probabilities)), float(log_loss(vy, baseline_probabilities))
+            hybrid_score = (1 - LEARNED_WEIGHT) * vx[:, -1] + LEARNED_WEIGHT * learned
+            auc = float(roc_auc_score(vy, hybrid_score))
+            baseline_auc = float(roc_auc_score(vy, vx[:, -1]))
             metrics = {'training_feedback': len(train), 'validation_feedback': len(validation),
                        'training_groups': len(groups) - len(validation_groups), 'validation_groups': len(validation_groups),
-                       'log_loss': loss, 'baseline_log_loss': baseline_loss, 'auc': auc,
+                       'log_loss': loss, 'baseline_log_loss': baseline_loss, 'auc': auc, 'baseline_auc': baseline_auc,
                        'trained_at': time.time(), 'data_kind': 'voluntary_preference_feedback'}
-            promoted = auc >= .65 and loss < baseline_loss * .98
+            promoted = auc >= .65 and auc >= baseline_auc and loss < baseline_loss * .98
             with self._lock:
                 self._load()
                 if self.active:
-                    incumbent_loss = float(log_loss(vy, self.model.predict_proba(vx)[:, 1]))
+                    incumbent = self.model.predict_proba(vx)[:, 1]
+                    incumbent_loss = float(log_loss(vy, (1 - LEARNED_WEIGHT) * baseline_probabilities + LEARNED_WEIGHT * incumbent))
                     metrics['incumbent_log_loss'] = incumbent_loss
-                    promoted = promoted and loss < incumbent_loss
+                    incumbent_auc = float(roc_auc_score(vy, (1 - LEARNED_WEIGHT) * vx[:, -1] + LEARNED_WEIGHT * incumbent))
+                    metrics['incumbent_auc'] = incumbent_auc
+                    promoted = promoted and loss < incumbent_loss and auc >= incumbent_auc
             evaluation_tmp = previous_evaluation.with_suffix('.tmp')
             evaluation_tmp.write_text(json.dumps(dict(metrics, promoted=promoted), indent=2))
             evaluation_tmp.replace(previous_evaluation)
             if promoted:
-                temporary = self.directory / 'preference.joblib.tmp'
+                temporary = self.model_path.with_suffix('.tmp')
                 joblib.dump({'feature_version': FEATURE_VERSION, 'model': model, 'metrics': metrics}, temporary)
-                temporary.replace(self.directory / 'preference.joblib')
+                temporary.replace(self.model_path)
                 with self._lock:
                     self._load()
             return {'promoted': promoted, 'reason': 'holdout_improvement' if promoted else 'no_validated_improvement', 'metrics': metrics}

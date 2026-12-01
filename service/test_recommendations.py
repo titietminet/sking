@@ -6,8 +6,8 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from service.engine import RecommendationEngine, budget_choices
-from service.learning import FEATURE_VERSION, PreferenceLearner
+from service.engine import RecommendationEngine, budget_choices, dimensions, levels, practices
+from service.learning import FEATURE_COUNT, FEATURE_VERSION, PreferenceLearner
 
 
 def product(kind):
@@ -62,6 +62,55 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(fallback['total_price_minor'], 50000)
         self.assertTrue(fallback['below_budget_target'])
         self.assertFalse(budget_choices([cheap], None)[0]['below_budget_target'])
+
+    def test_equivalent_equipment_uses_the_lowest_offer_before_budget_ranking(self):
+        setup = {'score': 85, '_fit': .85, '_length_gap': 2, '_width_gap': 1, '_setup': ('same setup',)}
+        choices = [dict(setup, id='red', total_price_minor=82000), dict(setup, id='blue', total_price_minor=64000)]
+        result = budget_choices(choices, 90000)
+        self.assertEqual([o['id'] for o in result], ['blue'])
+
+    def test_off_piste_does_not_inherit_the_piste_breadcrumb(self):
+        p = product('ski')
+        p['specifications'] = [{'label': 'Best For', 'value': 'Hors-piste'},
+                               {'label': 'Catalogue category', 'value': 'Piste'}]
+        self.assertEqual(practices(p), {'freeride'})
+        p['specifications'][0]['value'] = 'Ski de randonnée'
+        self.assertEqual(practices(p), set())
+
+    def test_levels_cover_the_published_interval_and_skier_weight_is_enforced(self):
+        ski = product('ski')
+        ski['specifications'] += [{'label': 'Ability', 'value': 'Débutant / Confirmé'},
+                                  {'label': 'Skier Weight Max', 'value': '70 kg'}]
+        self.assertEqual(levels(ski), {1, 2, 3})
+        self.assertEqual(self.run_engine(ski=ski)['recommendations'], [])
+        self.assertTrue(self.run_engine(ski=ski, profile=dict(PROFILE, poids_kg=70))['recommendations'])
+
+    def test_piste_turn_preference_uses_the_radius_of_the_offered_length(self):
+        short = product('ski')
+        short['variants'][0]['length_cm'] = 168
+        short['specifications'] += [{'label': 'Best For', 'value': 'Piste'}]
+        short['recommendation']['attributes']['variants'][0]['radius_m'] = 13
+        long = copy.deepcopy(short)
+        long.update(id=3, name='Long-radius ski')
+        long['recommendation']['attributes']['variants'][0]['radius_m'] = 19
+        for preference, expected in [('virages_courts', 13), ('grandes_courbes', 19)]:
+            with self.subTest(preference=preference):
+                result = self.run_engine(ski=short, extra_bindings=[long],
+                                         profile=dict(PROFILE, style='piste', mode='ski_only', priorite=preference))
+                leading = result['recommendations'][0]
+                self.assertEqual(leading['radius_m'], expected)
+                self.assertTrue(any(f'{expected} m' in v for v in leading['reasons']))
+
+    def test_volkl_uses_the_published_central_radius_for_the_exact_length(self):
+        ski = product('ski')
+        ski['brand'] = 'Völkl'
+        variant = ski['variants'][0]
+        row = ski['recommendation']['attributes']['variants'][0]
+        row['waist_evidence'] = {'label': '174 cm', 'value': '(R1) 23 m, (R2) -, (R3) 16 m, (R4) 19 m | 124 mm - 86 mm - 115 mm'}
+        self.assertEqual(dimensions(ski, variant), (86, 16))
+        self.assertEqual(dimensions(ski, dict(variant, length_cm=170)), (86, None))
+        row['waist_evidence']['value'] = '124 mm - 86 mm - 115 mm | -16.7 m- | 1980 g'
+        self.assertEqual(dimensions(ski, variant), (86, 16.7))
 
     def run_engine(self, ski=None, binding=None, profile=None, learner=None, extra_bindings=()):
         with tempfile.TemporaryDirectory() as directory:
@@ -271,12 +320,12 @@ class LearningTests(unittest.TestCase):
             learner = PreferenceLearner(directory)
             self.assertEqual(learner.train()['reason'], 'insufficient_real_feedback')
             self.assertFalse(learner.active)
-            self.assertFalse((Path(directory) / 'preference.joblib').exists())
+            self.assertFalse(learner.model_path.exists())
 
     def test_signed_feedback_duplicate_and_tampering(self):
         with tempfile.TemporaryDirectory() as directory:
             learner = PreferenceLearner(directory)
-            token = learner.token('one', [0.] * 12, 'group')
+            token = learner.token('one', [0.] * FEATURE_COUNT, 'group')
             with self.assertRaises(ValueError): learner.feedback(token[:-1] + ('0' if token[-1] != '0' else '1'), 1)
             self.assertEqual(learner.status()['feedback_count'], 0)
             learner.feedback(token, 1)
@@ -286,8 +335,8 @@ class LearningTests(unittest.TestCase):
     def test_single_profile_cannot_train_model(self):
         with tempfile.TemporaryDirectory() as directory:
             learner = PreferenceLearner(directory)
-            for i in range(6): learner.feedback(learner.token(str(i), [0.] * 12, 'same'), i % 2)
-            with self.assertRaises(ValueError): learner.feedback(learner.token('extra', [0.] * 12, 'same'), 1)
+            for i in range(6): learner.feedback(learner.token(str(i), [0.] * FEATURE_COUNT, 'same'), i % 2)
+            with self.assertRaises(ValueError): learner.feedback(learner.token('extra', [0.] * FEATURE_COUNT, 'same'), 1)
             self.assertEqual(learner.train()['reason'], 'insufficient_real_feedback')
 
     def test_model_promotion_requires_independent_improvement(self):
@@ -301,7 +350,7 @@ class LearningTests(unittest.TestCase):
                 with learner.connection() as c:
                     for i in range(250):
                         x, y = i % 2, (i // 2) % 2
-                        features = [x, y] + [0.] * 9 + [.5] if predictable else [0.] * 11 + [.5]
+                        features = [x, y] + [0.] * (FEATURE_COUNT - 3) + [.5] if predictable else [0.] * (FEATURE_COUNT - 1) + [.5]
                         c.execute('INSERT INTO feedback VALUES(?,?,?,?,?,?)', (str(i), f'profile-{i//5}', json.dumps(features), x ^ y, FEATURE_VERSION, time.time()+i))
                 result = learner.train()
                 self.assertEqual(result['promoted'], predictable)

@@ -62,8 +62,9 @@ classement quand leurs compatibilités sont documentées. Si une offre de pack
 existe à la même longueur mais que ses données sont incomplètes, elle apparaît
 à part et précise la vérification à faire avec l’atelier. Quand le budget bloque à lui seul le résultat, le
 formulaire indique le prix du duo ou du ski admissible le moins cher.
-Sans norme ou longueur de semelle, le résultat porte uniquement sur les skis,
-avec un libellé de prix distinct. Le système ne relâche pas automatiquement ses
+Sans norme ou longueur de semelle, le duo reste une présélection avec les
+chaussures à vérifier en atelier. Le mode skis seuls affiche le prix du ski nu.
+Le système ne relâche pas automatiquement ses
 contraintes pour remplir trois cartes. Certains profils n’ont donc aucun résultat
 avec la couverture actuelle. Les données manquantes peuvent limiter fortement
 la sélection, notamment pour les débutants et les packs de piste.
@@ -75,7 +76,10 @@ effective, le débattement, le montage et les essais de déclenchement nécessit
 une vérification en atelier avec les chaussures. La norme seule ne suffit pas
 à établir tous ces points.
 
-Le budget cible sert de plafond pour le choix principal. Une option économique
+Le budget cible sert de plafond pour le choix principal. À adéquation comparable,
+la recherche privilégie les choix situés jusqu’à 15 % sous ce plafond. Les offres
+équivalentes en équipement et dimensions sont comparées à leur prix le plus bas.
+Une option économique
 peut apparaître si elle coûte au moins 5 % de moins, garde une adéquation proche
 et offre une meilleure adéquation estimée par euro. L’alternative au-dessus
 est limitée à 10 % du budget, au plus 100 €. Elle exige une amélioration
@@ -99,9 +103,14 @@ fixation, en plus de l’adéquation du ski, du frein et du prix total. La Griff
 même si son champ structuré commence à Expert. Les autres références gardent
 leur propre niveau fabricant.
 
-Le classement initial combine écart au repère de longueur, largeur adaptée au
-terrain, niveau publié, prix total et largeur de frein. Le repère varie avec
-taille, poids, niveau, terrain et rythme. Les coefficients et enveloppes sont
+Le classement initial donne la priorité à l’adéquation technique. Le repère de
+longueur varie avec la taille, le poids, le niveau, le terrain et le rythme.
+La préférence facultative affine la largeur recherchée en polyvalent et freeride.
+Sur piste, elle utilise le rayon publié de la longueur proposée. Les catégories
+de pratique techniques priment sur la navigation du catalogue. Le poids du
+skieur est filtré lorsqu’une plage fabricant est publiée. Une valeur DIN fournie
+sert uniquement au contrôle de la plage de la fixation.
+Les coefficients et enveloppes sont
 visibles dans `service/engine.py`, versionnés par `POLICY_VERSION`. Ils sont une
 politique de départ explicite, pas un optimum démontré par des essais terrain.
 Le score n’est pas une probabilité d’adéquation ou de sécurité.
@@ -122,9 +131,12 @@ des interactions polynomiales, implémentée dans `service/learning.py`.
 - Les derniers 20 % de groupes de profils, au moins huit, sont réservés à
   l’évaluation. Toutes les alternatives d’un même groupe restent dans le même
   ensemble. Le modèle n’est pas réentraîné ensuite sur les avis de validation.
-- Promotion uniquement si AUC >= 0,65, perte logarithmique améliorée d’au moins
-  2 % par rapport au score initial calibré, et amélioration face au modèle déjà
-  actif s’il existe. Une nouvelle tentative attend au moins 20 nouveaux avis.
+- Promotion uniquement si le classement hybride atteint une AUC d’au moins
+  0,65, conserve ou améliore l’AUC du classement initial et améliore d’au moins
+  2 % la perte logarithmique de la combinaison calibrée. Face à un modèle actif,
+  il doit aussi améliorer la perte sans dégrader l’AUC. Une nouvelle tentative
+  attend au moins 20 nouveaux avis. Les anciennes versions de données et de
+  modèles sont conservées séparément.
 - Le modèle n’ajuste que 8 % du classement des candidats ayant déjà passé les
   contraintes. Il ne peut pas réintroduire une fixation ou une offre rejetée.
   Un échec d’entraînement laisse le classement précédent fonctionner.
