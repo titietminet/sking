@@ -11,7 +11,7 @@ hors sélection du moteur. Le stock n'est pas garanti entre deux observations.
 
 L'importeur utilise Python 3.10 ou plus récent et sa bibliothèque standard.
 Il couvre les catalogues publics accessibles de Rossignol, Dynastar, LOOK, K2,
-Völkl, LINE, Marker et Salomon. La couverture exacte se consulte dans la vue
+Völkl, LINE, Marker, Salomon, Fischer et Dynafit. La couverture exacte se consulte dans la vue
 `catalog_coverage` et les tables `import_runs` et `import_errors`.
 Les références historiques présentes dans les catalogues et plans de site sont
 également recherchées. La saison est enregistrée lorsqu'elle est explicitement
@@ -51,6 +51,8 @@ Un import ciblé ou un essai limité se lance ainsi.
 ```bash
 python3 catalog/import_catalog.py --sources rossignol look
 python3 catalog/import_catalog.py --sources marker --limit 2
+python3 catalog/import_catalog.py --sources fischer-skis fischer-bindings dynafit-skis dynafit-bindings
+python3 catalog/enrich_catalog.py --french --brands Fischer Dynafit
 ```
 
 ## Données et limites
@@ -93,6 +95,9 @@ python3 catalog/import_catalog.py --sources marker --limit 2
   Les pages françaises de Rossignol et Dynastar complètent les pages US/GB.
   Les pages MDV publient aussi des offres européennes en données structurées.
   Une offre portant sur un SKU sélectionné ne s'applique pas aux autres tailles.
+  Les fiches Fischer sont vérifiées par variante et les offres Dynafit sont lues
+  dans les données de leur boutique française, par taille et couleur.
+  Les équipements Dynafit de randonnée restent consultables dans le catalogue.
 - `recommendation_profiles` expose les longueurs, patins, rayons, freins, plages
   DIN et longueurs de semelle lorsqu'ils sont publiés, avec preuves par champ.
   Pratiques, niveaux, systèmes de montage, fixations incluses et compatibilités

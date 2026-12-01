@@ -20,6 +20,8 @@ from datetime import datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
 
+from brand_sources import FISCHER_ORIGIN, DYNAFIT_ORIGIN, fischer_product, dynafit_product
+
 ROOT = Path(__file__).resolve().parent
 USER_AGENT = 'SkingCatalog/1.0 (+https://sking.titouan-rault.fr)'
 SOURCES = {
@@ -34,6 +36,10 @@ SOURCES = {
     'salomon-bindings': ('salomon_binding', 'Salomon', 'https://www.salomon.com', '/en-us/c/sports/alpine-skiing/bindings'),
     'rossignol-archives': ('sfcc_sitemap', 'Rossignol', 'https://www.rossignol.com', '/gb-en/sitemap-product_en_GB_0.xml'),
     'dynastar-archives': ('sfcc_sitemap', 'Dynastar', 'https://www.dynastar-lange.com', '/gb-en/sitemap_0.xml'),
+    'fischer-skis': ('fischer_ski', 'Fischer', FISCHER_ORIGIN, '/fr_fr/ski-alpin/skis/'),
+    'fischer-bindings': ('fischer_binding', 'Fischer', FISCHER_ORIGIN, '/fr_fr/ski-alpin/fixations/'),
+    'dynafit-skis': ('dynafit_ski', 'Dynafit', DYNAFIT_ORIGIN, '/fr-fr/equipements/skis'),
+    'dynafit-bindings': ('dynafit_binding', 'Dynafit', DYNAFIT_ORIGIN, '/fr-fr/equipements/fixations'),
 }
 WRITE_LOCK = threading.Lock()
 HOST_LOCKS = {}
@@ -221,6 +227,22 @@ class Fetcher:
 def collect_urls(fetcher, source):
     adapter, brand, origin, path = source
     content = fetcher.get(origin + path)
+    if adapter.startswith('fischer_'):
+        urls = set()
+        for page in range(1, 21):
+            links = {origin + href for href in re.findall(
+                r'href="(/fr_fr/[^/"?#]+/(?:[A-Z][A-Z0-9]{4,8}|[0-9]{13}))"', content)}
+            if not links - urls:
+                break
+            urls.update(links)
+            if len(links) < 24:
+                break
+            content = fetcher.get(f'{origin}{path}?p={page + 1}')
+        return sorted(urls)
+    if adapter.startswith('dynafit_'):
+        return sorted({node['url'].split('?', 1)[0] for node in walk_json(jsonld(content))
+                       if node.get('@type') == 'Product' and re.fullmatch(
+                           re.escape(origin) + r'/fr-fr/[^/?#]+-08-\d{10}(?:\?[^#]*)?', node.get('url', ''))})
     if adapter == 'sfcc_sitemap':
         pattern = r'-RA[A-Z0-9]+\.html$' if brand == 'Rossignol' else r'-(?:DA|DR)[A-Z0-9]+\.html$'
         return sorted({node.text for node in ET.fromstring(content).iter()
@@ -346,6 +368,21 @@ def parse_product(content, url, source):
     structured = jsonld(content)
     data = next((node for node in walk_json(structured)
                  if str(node.get('@type', '')).lower() in ('product', 'productgroup')), None)
+    if adapter.startswith(('fischer_', 'dynafit_')):
+        if not data or not data.get('name'):
+            raise ValueError('Missing structured product')
+        kind = adapter.rsplit('_', 1)[-1]
+        parsed = (fischer_product(content, data, kind) if adapter.startswith('fischer_')
+                  else dynafit_product(content, data, url, kind))
+        if parsed is None:
+            return None
+        image = data.get('image')
+        if isinstance(image, list):
+            image = image[0] if image else None
+        if isinstance(image, dict):
+            image = image.get('url')
+        return dict(parsed, brand=brand, kind=kind, name=clean(data['name']),
+                    source_kind='product_page', season=None, image=image)
     nuxt = nuxt_product(content) if adapter == 'mdv' else {}
     if adapter == 'look':
         heading = next(document.find('h1'), None)

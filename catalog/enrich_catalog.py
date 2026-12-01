@@ -13,6 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
+from brand_sources import dynafit_variants, fischer_product
 from import_catalog import ROOT, Fetcher, Document, jsonld, nuxt_product, walk_json, now, export_catalog
 
 
@@ -44,7 +45,7 @@ def status(value):
 
 
 def market(url, currency):
-    if '/fr-fr/' in url or '/fr-fr/' in url.lower():
+    if urllib.parse.urlsplit(url).path.lower().startswith(('/fr-fr/', '/fr_fr/')):
         return 'FR'
     return {'EUR': 'EU', 'USD': 'US', 'GBP': 'GB', 'CAD': 'CA'}.get(currency, 'unknown')
 
@@ -54,6 +55,34 @@ def extract(content, product, source_url):
     nodes = list(walk_json(jsonld(content)))
     main = next((n for n in nodes if str(n.get('@type', '')).lower() in ('product', 'productgroup')), {})
     offers, seasons = [], []
+    if product['brand'] == 'Dynafit':
+        for key, variant in dynafit_variants(content, product['manufacturer_ref']).items():
+            if variant['isMissingPrice'] is not False:
+                continue
+            prices = variant['price']
+            if not isinstance(prices, dict):
+                continue
+            raw = prices.get('discounted') or prices.get('regular') or ''
+            if not isinstance(raw, str):
+                continue
+            price = re.fullmatch(r'([\d ]+,\d{2})\s*€', ' '.join(raw.split()))
+            if not price:
+                continue
+            quantity = variant['quantity']
+            stock = variant['isOutOfStock']
+            availability = 'unknown'
+            if stock is True:
+                availability = 'out_of_stock'
+            elif stock is False and type(quantity) is int and quantity > 0:
+                availability = 'in_stock'
+            offers.append(dict(variant_key=key, source_url=source_url, currency='EUR',
+                               price_minor=money(price[1].replace(' ', '').replace(',', '.')), availability=availability,
+                               price_kind='sale', market='FR'))
+        return [offer for offer in offers if offer['price_minor'] is not None], []
+    if product['brand'] == 'Fischer':
+        expected = urllib.parse.urlsplit(source_url).path.rsplit('/', 1)[-1]
+        if expected not in (str(main.get('sku') or ''), product['manufacturer_ref']):
+            return [], []
     def add_season(raw, evidence):
         normalized = season(raw)
         if normalized:
@@ -112,7 +141,7 @@ def extract(content, product, source_url):
         # An SFCC page offer describes the selected SKU, never every length.
         key = str(main.get('sku') or '')
         key = selected_sizes.get(key, key)
-        if key == product['manufacturer_ref']:
+        if key == product['manufacturer_ref'] and product['brand'] != 'Fischer':
             key = ''
         add_offers(main, key)
     if product['brand'] == 'LOOK':
@@ -210,17 +239,24 @@ def profile(product, specs, variants):
     return data, missing
 
 
-def enrich(database, french=False, refresh=False):
+def enrich(database, french=False, refresh=False, brands=None):
     with sqlite3.connect(database) as c:
         c.row_factory = sqlite3.Row
         c.executescript((ROOT / 'schema.sql').read_text())
-        products = [dict(p) for p in c.execute('SELECT * FROM products')]
+        products = [dict(p) for p in c.execute('SELECT * FROM products') if not brands or p['brand'] in brands]
     def collect(p):
-        results, errors = [], []
+        results, errors, exact_dimensions = [], [], {}
         with sqlite3.connect(database) as c:
             urls = [r[0] for r in c.execute('''SELECT source_url FROM observations WHERE product_id=?
                 UNION SELECT source_url FROM offers WHERE product_id=?
                 UNION SELECT source_url FROM product_seasons WHERE product_id=?''', (p['id'], p['id'], p['id']))]
+            if p['brand'] == 'Fischer':
+                variant_urls = [url for (url,) in c.execute(
+                    """SELECT json_extract(attributes_json,'$."Variant source URL"') FROM variants
+                       WHERE product_id=? AND json_extract(attributes_json,'$."Variant source URL"') IS NOT NULL""",
+                    (p['id'],))]
+                if variant_urls:
+                    urls = variant_urls
         if french and p['brand'] in ('Rossignol', 'Dynastar', 'LOOK', 'Salomon'):
             fr = re.sub(r'/(?:us-en|gb-en|en-us)/', '/fr-fr/' if p['brand'] != 'LOOK' else '/fr-fr/', p['source_url'])
             urls.append(fr)
@@ -229,7 +265,7 @@ def enrich(database, french=False, refresh=False):
             if cache_file.exists() and not refresh:
                 content = gzip.decompress(cache_file.read_bytes()).decode()
                 checked = datetime.fromtimestamp(cache_file.stat().st_mtime, timezone.utc).isoformat(timespec='seconds')
-            elif french and ('/fr-fr/' in url):
+            elif french and urllib.parse.urlsplit(url).path.startswith(('/fr-fr/', '/fr_fr/')):
                 try:
                     origin = urllib.parse.urlsplit(url)
                     f = Fetcher(f'{origin.scheme}://{origin.netloc}', database.parent / 'cache', refresh)
@@ -243,14 +279,19 @@ def enrich(database, french=False, refresh=False):
                 continue
             try:
                 offers, seasons = extract(content, p, url)
+                if p['brand'] == 'Fischer' and offers:
+                    main = next((node for node in walk_json(jsonld(content)) if node.get('@type') == 'Product'), {})
+                    fitted = fischer_product(content, main, p['kind'])
+                    if fitted and fitted['ref'] == p['manufacturer_ref']:
+                        exact_dimensions.update({v['key']: v['attributes'] for v in fitted['variants'] if v['key'] == main.get('sku')})
                 results.append((url, checked, offers, seasons))
             except (ValueError, TypeError, KeyError) as e:
                 errors.append((url, str(e), now()))
-        return p, results, errors
+        return p, results, errors, exact_dimensions
     with ThreadPoolExecutor(max_workers=6) as pool, sqlite3.connect(database) as c:
         c.row_factory = sqlite3.Row
         c.execute('PRAGMA foreign_keys=ON')
-        for i, (p, results, errors) in enumerate(pool.map(collect, products), 1):
+        for i, (p, results, errors, exact_dimensions) in enumerate(pool.map(collect, products), 1):
             with c:
                 for url, checked, offers, seasons in results:
                     c.execute('DELETE FROM offers WHERE product_id=? AND source_url=?', (p['id'], url))
@@ -262,6 +303,10 @@ def enrich(database, french=False, refresh=False):
                     c.execute('DELETE FROM enrichment_errors WHERE source_url=?', (url,))
                 for error in errors:
                     c.execute('INSERT OR REPLACE INTO enrichment_errors VALUES(?,?,?)', error)
+                for key, attributes in exact_dimensions.items():
+                    c.execute('''UPDATE variants SET attributes_json=json_patch(attributes_json, ?)
+                                 WHERE product_id=? AND variant_key=?''',
+                              (json.dumps(attributes, ensure_ascii=False), p['id'], key))
                 latest_season = c.execute('SELECT MAX(season) FROM product_seasons WHERE product_id=?', (p['id'],)).fetchone()[0]
                 if latest_season:
                     c.execute('UPDATE products SET season=? WHERE id=?', (latest_season, p['id']))
@@ -289,10 +334,11 @@ def main():
     parser.add_argument('--database', type=Path, default=ROOT / 'data/catalog.sqlite3')
     parser.add_argument('--french', action='store_true', help='Also fetch French manufacturer pages for EUR offers')
     parser.add_argument('--refresh', action='store_true', help='Refresh French pages instead of using snapshots')
+    parser.add_argument('--brands', nargs='+', help='Only enrich these exact catalogue brand names')
     args = parser.parse_args()
     with (args.database.parent / '.import.lock').open('w') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        enrich(args.database, args.french, args.refresh)
+        enrich(args.database, args.french, args.refresh, args.brands)
 
 
 if __name__ == '__main__':

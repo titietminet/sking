@@ -9,6 +9,7 @@ from enrich_catalog import ROOT, extract, money, profile, season
 from recommendation_data import load_candidates
 from unittest.mock import patch
 from import_catalog import parse_product
+from brand_sources import fischer_product
 
 
 class EnrichmentTests(unittest.TestCase):
@@ -53,6 +54,41 @@ class EnrichmentTests(unittest.TestCase):
         self.assertIsNone(money(None))
         self.assertIsNone(money('NaN'))
         self.assertIsNone(money(0))
+
+    def test_fischer_does_not_transfer_stock_when_the_store_selects_another_length(self):
+        main = {'@type': 'Product', 'sku': '9002973364180', 'offers': {
+            'price': '1100.00', 'priceCurrency': 'EUR', 'availability': 'https://schema.org/InStock'}}
+        content = '<script type="application/ld+json">' + json.dumps(main) + '</script>'
+        product = {'brand': 'Fischer', 'manufacturer_ref': 'P08126'}
+        origin = 'https://www.fischersports.com/fr_fr/the-curv-gtx-vx13-pr/'
+        self.assertEqual(extract(content, product, origin + '9002973364173'), ([], []))
+        offers, _ = extract(content, product, origin + main['sku'])
+        self.assertEqual([(o['variant_key'], o['price_minor'], o['market']) for o in offers],
+                         [(main['sku'], 110000, 'FR')])
+        product['manufacturer_ref'] = main['sku']
+        self.assertEqual(extract(content, product, origin + main['sku'])[0][0]['variant_key'], main['sku'])
+
+    def test_fischer_plate_is_not_inferred_to_be_flat_without_a_binding(self):
+        sku = '9002973364180'
+        values = [None, sku, {'productNumber': 1, 'available': 5, 'extensions': 3},
+                  {'fisType': 4}, {'isSki': 5, 'isSet': 6}, True, False]
+        with patch('brand_sources.nuxt_values', return_value=values):
+            plate = fischer_product('Sans reliure', {'sku': sku, 'name': 'RC4 Worldcup M-Plate'}, 'ski')
+            flat = fischer_product('Sans reliure', {'sku': sku, 'name': 'Ranger 96'}, 'ski')
+        self.assertIn(('Binding interface', 'Plate'), plate['specs'])
+        self.assertNotIn(('Open/System', 'Flat'), plate['specs'])
+        self.assertIn(('Open/System', 'Flat'), flat['specs'])
+
+    def test_dynafit_uses_the_price_and_stock_of_each_sku(self):
+        stocked = dict(isMissingPrice=False, isOutOfStock=False, quantity=2, price={'regular': '500,00 €'})
+        records = {'08-0000049555_1': stocked,
+                   '08-0000049555_2': dict(stocked, isOutOfStock=True, quantity=0, price={'discounted': '350,00 €'}),
+                   '08-0000049555_3': dict(stocked, price={'regular': '500,00 CHF'})}
+        product = {'brand': 'Dynafit', 'manufacturer_ref': '08-0000049555'}
+        with patch('enrich_catalog.dynafit_variants', return_value=records):
+            offers, _ = extract('', product, 'https://www.dynafit.com/fr-fr/fixation-radical-08-0000049555')
+        self.assertEqual([(o['variant_key'], o['price_minor'], o['availability']) for o in offers],
+                         [('08-0000049555_1', 50000, 'in_stock'), ('08-0000049555_2', 35000, 'out_of_stock')])
 
     def test_unknown_compatibility_stays_missing(self):
         data, missing = profile({'kind': 'binding'}, [], [])

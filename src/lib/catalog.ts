@@ -129,8 +129,9 @@ const labelTranslations: Record<string, string> = {
   "skier weight max": "Poids du skieur maximum", "level of practice": "Niveau",
   "ski binding": "Fixation associée", "binding included": "Fixation incluse",
   "includes binding": "Fixation incluse", "open/system": "Système de montage",
+  "binding option on product page": "Option de fixation", "technology": "Technologie",
   "ski category": "Catégorie de ski", "category - bindings": "Catégorie de fixation",
-  "ski collection": "Gamme", "collection": "Gamme", "ski construction": "Construction du ski",
+  "ski collection": "Gamme", "collection": "Gamme", "series": "Gamme", "ski construction": "Construction du ski",
   "wood core material": "Matériau du noyau", "heel adjustment range": "Plage de réglage de la talonnière",
 };
 

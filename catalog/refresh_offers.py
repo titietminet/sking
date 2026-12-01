@@ -46,7 +46,7 @@ def refresh():
     cache = LIVE.parent / 'cache'
     lock = threading.Lock()
     last_published = 0.0
-    pending = False
+    pending = True
 
     def publish(force=False):
         nonlocal last_published, pending
@@ -56,6 +56,8 @@ def refresh():
             temporary.replace(LIVE)
             pending = False
             last_published = time.monotonic()
+
+    publish(force=True)
 
     def collect(origin, urls):
         nonlocal pending
@@ -88,7 +90,10 @@ def refresh():
                         verified = {offer_key(o): dict(o, seller=product['brand'], checked_at=checked_at)
                                     for o in offers if o['currency'] == 'EUR' and offer_key(o) in keys}
                         if verified:
-                            product['offers'] = [verified.get(offer_key(o), o) for o in product['offers']]
+                            product['offers'] = [
+                                verified[offer_key(o)] if offer_key(o) in verified and checked_at >= o['checked_at'] else o
+                                for o in product['offers']
+                            ]
                             pending = True
                             count += 1
                             publish()
