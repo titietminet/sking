@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
+import { equipmentKinds, type Discipline, type EquipmentKind } from "./equipment";
 
 export type Specification = { label: string; value: string; source_url: string };
 export type Variant = {
@@ -26,7 +27,8 @@ export type Offer = {
 export type Product = {
   id: number;
   brand: string;
-  kind: "ski" | "binding";
+  kind: EquipmentKind;
+  discipline?: Discipline;
   manufacturer_ref: string;
   name: string;
   season: string | null;
@@ -50,12 +52,19 @@ export function getProducts(): Product[] {
   const live = process.env.SKING_LIVE_CATALOG;
   const file = live && existsSync(live) ? live : path.join(process.cwd(), "catalog/data/catalog.json");
   const stat = statSync(file);
-  const version = `${file}:${stat.ino}:${stat.mtimeMs}`;
+  const expansion = path.join(process.cwd(), "catalog/data/equipment.json");
+  const version = `${file}:${stat.ino}:${stat.mtimeMs}:${statSync(expansion).mtimeMs}`;
   if (!products || snapshot !== version) {
-    products = (JSON.parse(readFileSync(file, "utf8")) as { products: Product[] }).products;
+    const catalogue = (JSON.parse(readFileSync(file, "utf8")) as { products: Product[] }).products;
+    const equipment = JSON.parse(readFileSync(expansion, "utf8")) as { products: Product[]; reviews: Record<string, Partial<Product>> };
+    const byId = new Map(catalogue.map((product) => [product.id, product]));
+    for (const product of equipment.products) {
+      byId.set(product.id, { ...product, offers: byId.get(product.id)?.offers ?? product.offers });
+    }
+    products = [...byId.values()].map((product) => ({ ...product, ...equipment.reviews[`${product.brand}:${product.manufacturer_ref}`] }));
     snapshot = version;
   }
-  return products.filter((product) => availableOffers(product).length > 0);
+  return products;
 }
 
 export function availableOffers(product: Product): Offer[] {
@@ -75,6 +84,12 @@ export function normalize(value: string): string {
   return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 }
 
+export function productDiscipline(product: Product): Discipline {
+  if (product.discipline) return product.discipline;
+  const category = product.specifications.filter(({ label }) => /^(ski category|best for|category - bindings)$/i.test(label));
+  return category.some(({ value }) => /\b(touring|randonnee)\b/.test(normalize(value))) ? "randonnee" : "alpin";
+}
+
 export function seasonLabel(value: string): string {
   if (/^20\d{2}$/.test(value)) return `${Number(value) - 1} / ${value}`;
   if (/^\d{4}$/.test(value) && !value.startsWith("20")) {
@@ -91,7 +106,7 @@ export function productSeasons(product: Product): string[] {
 }
 
 export function kindLabel(kind: Product["kind"]): string {
-  return kind === "ski" ? "Skis" : "Fixations";
+  return equipmentKinds[kind];
 }
 
 export function externalUrl(value: string | null): string | undefined {
@@ -153,13 +168,13 @@ export function visibleSpecifications(product: Product): { label: string; values
 
 export function cardFacts(product: Product): { label: string; value: string }[] {
   const facts: { label: string; value: string }[] = [];
-  const labels = product.kind === "ski"
+  const labels = product.kind === "ski" || product.kind === "snowboard"
     ? ["Dimensions", "Shape", "Sidecut Waist (mm)", "Waist Dimensions"]
     : ["DIN/ISO", "Din/ISO Range", "Brake Width"];
   const spec = product.specifications.find((s) => labels.some((label) => label.toLowerCase() === s.label.toLowerCase()));
   if (spec) facts.push({ label: translatedLabel(spec.label), value: spec.value });
   const lengths = [...new Set(product.variants.map((v) => v.length_cm).filter((v): v is number => v !== null))].sort((a, b) => a - b);
-  if (lengths.length) facts.push({ label: "Longueurs", value: `${lengths.join(" · ")} cm` });
+  if (lengths.length) facts.push({ label: "Longueurs", value: `${lengths[0]}${lengths.length > 1 ? ` à ${lengths.at(-1)}` : ""} cm` });
   else if (product.kind === "binding") {
     const brake = product.specifications.find((s) => s.label.toLowerCase() === "brake width");
     if (brake && brake !== spec) facts.push({ label: "Frein", value: brake.value });

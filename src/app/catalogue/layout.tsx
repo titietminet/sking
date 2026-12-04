@@ -2,15 +2,12 @@ import Link from "next/link";
 import "./catalogue.css";
 
 export default function CatalogueLayout({ children }: { children: React.ReactNode }) {
-  return <div className="catalogue-app">
-    <header className="catalogue-header">
-      <Link href="/" className="wordmark" aria-label="sking, accueil">sking.</Link>
-      <nav aria-label="Navigation principale">
-        <Link href="/catalogue" aria-current="page">Le catalogue</Link>
-        <Link href="/">Trouver mon duo <span aria-hidden="true">↗</span></Link>
-      </nav>
-    </header>
+  return <>
+    <header className="site-header"><div className="site-shell">
+      <Link href="/" className="wordmark" aria-label="sking, accueil">sking<span>.</span></Link>
+      <nav aria-label="Navigation principale"><Link href="/">Ma sélection</Link><Link href="/catalogue" aria-current="page">Catalogue</Link></nav>
+    </div></header>
     {children}
-    <footer className="catalogue-footer"><Link href="/" className="catalogue-footer-brand">sking.</Link><span>Les caractéristiques disponibles sont issues des catalogues fabricants.</span><Link href="/">Trouver mon duo →</Link></footer>
-  </div>;
+    <footer className="site-footer"><div className="site-shell"><span>sking.</span><p>Caractéristiques issues des catalogues fabricants.</p><Link href="/">Ma sélection ↗</Link></div></footer>
+  </>;
 }

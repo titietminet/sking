@@ -1,9 +1,9 @@
 # sking
 
-Catalogue fabricant de skis et fixations et présélection expliquée à partir d’un
-profil adulte. Next.js sert l’interface, FastAPI applique les contraintes et
-classe les variantes réelles du catalogue. Aucun produit de démonstration ni
-modèle entraîné sur des longueurs inventées n’est utilisé.
+Catalogue de skis alpins, de matériel de randonnée et de snowboards avec
+présélection expliquée à partir d’un profil adulte. Next.js sert l’interface et
+FastAPI classe les variantes documentées. Le catalogue reste consultable quand
+une référence n’a pas d’offre récente.
 
 ## Démarrer avec Docker
 
@@ -40,6 +40,27 @@ Sous Windows, utiliser WSL2 pour ces commandes et les verrous de fichiers. Ouvri
 l’URL de l’API, par défaut `http://127.0.0.1:8000`.
 
 ## Ce que vérifie la sélection
+
+- Ski alpin. Les critères documentés incluent le terrain, la longueur, le
+  patin, la norme de semelle et la largeur du frein.
+- Randonnée. La longueur, le patin et le poids par ski publié sont classés selon
+  la priorité montée, équilibre ou descente. En duo, seuls les packs avec
+  fixation et peaux documentées donnent lieu à un total vérifié. Les skis
+  vendus seuls peuvent aussi apparaître parmi les modèles à comparer.
+- Snowboard. La plage de poids du fabricant est vérifiée par taille. La
+  pointure affine le choix du patin et permet de proposer une fixation dans
+  sa plage fabricant, à condition que le montage soit documenté. La longueur
+  indicative sert à départager les tailles admissibles. Vérifier le
+  débordement des boots avec les angles réels du rider.
+- Chaussures et boots. En option pour chacune des trois disciplines. Les modèles
+  sont des pistes à essayer, affichées hors budget. Le volume du pied, le
+  maintien et le montage doivent être vérifiés avec le matériel retenu.
+
+Les prix et stocks vérifiés concernent une variante exacte. Avec une fiche
+technique exploitable et une offre absente ou incomplète, le modèle apparaît
+dans « Modèles à comparer » sans total estimé pour l’ensemble.
+
+### Règles des offres alpines
 
 1. Références réelles, variante exacte, prix EUR et stock observé depuis moins
    de sept jours. Le stock d’une taille ne s’applique jamais à une autre.
@@ -93,7 +114,7 @@ profil pour situer la longueur et le patin. Les alternatives affichent leurs
 le changement de fixation lorsqu’il est pertinent. Ces effets sont des tendances
 de comportement, selon le [guide Salomon](https://www.salomon.com/en-us/sg/a/how-to-choose-the-right-type-of-skis).
 
-## Classement et petit modèle apprenant
+## Classement et avis
 
 Le [guide fabricant Salomon](https://www.salomon.com/en-us/sg/a/how-to-choose-ski-bindings)
 présente les critères de pratique, de semelle et de frein utilisés en présélection.
@@ -115,14 +136,16 @@ visibles dans `service/engine.py`, versionnés par `POLICY_VERSION`. Ils sont un
 politique de départ explicite, pas un optimum démontré par des essais terrain.
 Le score n’est pas une probabilité d’adéquation ou de sécurité.
 
-Le modèle de préférences est une petite régression logistique régularisée sur
-des interactions polynomiales, implémentée dans `service/learning.py`.
+Le classement par défaut repose sur les caractéristiques documentées et ne
+dépend d’aucun vote. L’interface de sélection ne sollicite plus d’avis. Pour
+les installations qui utilisent l’API historique de feedback, la variable
+`SKING_LEARN_FROM_FEEDBACK=1` réactive l’entraînement et l’ajustement du
+classement alpin. Les autres disciplines utilisent toujours leurs règles
+techniques. Le modèle historique est implémenté dans `service/learning.py`.
 
 - Aucun entraînement automatique ne génère de faux skieurs ou faux avis.
-- Les boutons « utile » et « peu adaptée » requièrent un consentement explicite.
-  Seuls les critères techniques de la proposition et un groupe de profil signé
-  sont stockés, sans nom, compte ou adresse IP. Aucun avis n’est nécessaire pour
-  obtenir une sélection. Les favoris restent dans le navigateur.
+- L’API d’avis historique exige un consentement explicite. Seuls les critères
+  techniques de la proposition et un groupe de profil signé sont stockés.
 - Un avis nécessite un jeton signé, expire après 24 h et ne peut être réutilisé.
   Chaque groupe de profil est limité à six avis. Les gabarits proches sont
   regroupés pour limiter la fuite d’information lors de l’évaluation.
@@ -146,9 +169,8 @@ la sécurité mécanique. Une validation métier et des retours après utilisati
 restent nécessaires pour mesurer la qualité réelle. Les seuils de promotion
 sont des garde-fous de départ, pas une preuve que le modèle est optimal.
 
-Au premier déploiement, l’apprentissage est inactif faute d’avis réels. Le moteur
-explicable fonctionne immédiatement. L’état d’apprentissage accompagne la
-réponse `/recommendations`. Une évaluation manuelle se lance ainsi :
+L’état d’apprentissage accompagne la réponse `/recommendations`. Une
+évaluation manuelle se lance ainsi :
 
 ```bash
 docker compose exec recommender python -m service.train_model
@@ -175,7 +197,7 @@ docker compose up -d --build --wait
 
 ```bash
 python3 -m unittest discover -s catalog -p 'test_*.py' -v
-python3 -m unittest service.test_recommendations -v
+python3 -m unittest service.test_recommendations service.test_equipment -v
 npm run build
 ```
 
@@ -187,6 +209,9 @@ dans des répertoires temporaires, jamais le volume d’avis de production.
 Les fiches fabricant et leur provenance sont conservées dans le catalogue.
 Les facteurs de choix de longueur sont décrits dans le
 [guide Rossignol](https://rossignol.au/pages/sizing-chart).
+Le [guide Jones](https://eu.jonessnowboards.com/pages/a-guide-on-how-to-find-your-perfect-snowboard-size)
+étaye les repères de largeur en snowboard. Les fiches de chaque planche
+fournissent les plages de poids et les largeurs exactes des variantes.
 Les caractéristiques et limites de semelle doivent être vérifiées sur la
 [fiche exacte de la fixation](https://markerbindings.com/en-us/p/squire-11-bindings-7424v1).
 Le [manuel technique Marker](https://www.markercertification.com/downloads/24-25_Marker_Tech_Manual_English.pdf)

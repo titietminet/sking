@@ -55,6 +55,20 @@ class EnrichmentTests(unittest.TestCase):
         self.assertIsNone(money('NaN'))
         self.assertIsNone(money(0))
 
+    def test_black_crows_updates_only_known_variants_in_the_french_market(self):
+        url = 'https://www.black-crows.com/products/123'
+        product = {'offer_format': 'black-crows', 'manufacturer_ref': '123',
+                   'variants': [{'variant_key': '123-170'}, {'variant_key': '123-177'}]}
+        stock = {'url': url + '?variant=456', 'sku': '123-170', 'price': '499.95',
+                 'priceCurrency': 'EUR', 'availability': 'https://schema.org/InStock'}
+        main = {'@type': 'Product', 'sku': '123-170', 'url': url, 'offers': [stock,
+                dict(stock, sku='123-177', priceCurrency='USD'), dict(stock, sku='123-184')]}
+        ld = '<script type="application/ld+json">' + json.dumps(main) + '</script>'
+        self.assertEqual(extract(ld + '<script>Shopify.country = "BE";</script>', product, url + '?country=FR'), ([], []))
+        offers, _ = extract(ld + '<script>Shopify.country = "FR";</script>', product, url + '?country=FR')
+        self.assertEqual([(o['variant_key'], o['price_minor'], o['source_url']) for o in offers],
+                         [('123-170', 49995, url + '?country=FR&variant=456')])
+
     def test_fischer_does_not_transfer_stock_when_the_store_selects_another_length(self):
         main = {'@type': 'Product', 'sku': '9002973364180', 'offers': {
             'price': '1100.00', 'priceCurrency': 'EUR', 'availability': 'https://schema.org/InStock'}}

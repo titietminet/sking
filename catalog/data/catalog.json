@@ -47266,7 +47266,7 @@
           "price_minor": 55000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T10:00:37+00:00"
+          "checked_at": "2026-12-04T12:55:56+00:00"
         },
         {
           "product_id": 336,
@@ -47278,7 +47278,7 @@
           "price_minor": 55000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T10:00:37+00:00"
+          "checked_at": "2026-12-04T12:55:56+00:00"
         },
         {
           "product_id": 336,
@@ -47290,7 +47290,7 @@
           "price_minor": 55000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T10:00:37+00:00"
+          "checked_at": "2026-12-04T12:55:56+00:00"
         },
         {
           "product_id": 336,
@@ -47302,7 +47302,7 @@
           "price_minor": 55000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T10:00:37+00:00"
+          "checked_at": "2026-12-04T12:55:56+00:00"
         }
       ],
       "recommendation": {
@@ -56061,7 +56061,7 @@
           "price_minor": 38000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T10:11:17+00:00"
+          "checked_at": "2026-12-04T12:55:58+00:00"
         },
         {
           "product_id": 395,
@@ -56073,7 +56073,7 @@
           "price_minor": 38000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T10:11:17+00:00"
+          "checked_at": "2026-12-04T12:55:58+00:00"
         },
         {
           "product_id": 395,
@@ -56085,7 +56085,7 @@
           "price_minor": 38000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T10:11:17+00:00"
+          "checked_at": "2026-12-04T12:55:58+00:00"
         },
         {
           "product_id": 395,
@@ -56095,9 +56095,9 @@
           "market": "EU",
           "currency": "EUR",
           "price_minor": 38000,
-          "availability": "out_of_stock",
+          "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T10:11:17+00:00"
+          "checked_at": "2026-12-04T12:55:58+00:00"
         },
         {
           "product_id": 395,
@@ -56109,7 +56109,7 @@
           "price_minor": 50000,
           "availability": "out_of_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T10:11:17+00:00"
+          "checked_at": "2026-12-04T12:55:58+00:00"
         },
         {
           "product_id": 395,
@@ -56121,7 +56121,7 @@
           "price_minor": 50000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T10:11:17+00:00"
+          "checked_at": "2026-12-04T12:55:58+00:00"
         },
         {
           "product_id": 395,
@@ -56133,7 +56133,7 @@
           "price_minor": 50000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T10:11:17+00:00"
+          "checked_at": "2026-12-04T12:55:58+00:00"
         },
         {
           "product_id": 395,
@@ -56145,7 +56145,7 @@
           "price_minor": 50000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T10:11:17+00:00"
+          "checked_at": "2026-12-04T12:55:58+00:00"
         }
       ],
       "recommendation": {
@@ -56566,7 +56566,7 @@
           "price_minor": 38000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T10:11:37+00:00"
+          "checked_at": "2026-12-04T12:56:00+00:00"
         },
         {
           "product_id": 396,
@@ -56578,7 +56578,7 @@
           "price_minor": 38000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T10:11:37+00:00"
+          "checked_at": "2026-12-04T12:56:00+00:00"
         },
         {
           "product_id": 396,
@@ -56590,7 +56590,7 @@
           "price_minor": 38000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T10:11:37+00:00"
+          "checked_at": "2026-12-04T12:56:00+00:00"
         },
         {
           "product_id": 396,
@@ -56602,7 +56602,7 @@
           "price_minor": 50000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T10:11:37+00:00"
+          "checked_at": "2026-12-04T12:56:00+00:00"
         },
         {
           "product_id": 396,
@@ -56614,7 +56614,7 @@
           "price_minor": 50000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T10:11:37+00:00"
+          "checked_at": "2026-12-04T12:56:00+00:00"
         },
         {
           "product_id": 396,
@@ -56626,7 +56626,7 @@
           "price_minor": 50000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T10:11:37+00:00"
+          "checked_at": "2026-12-04T12:56:00+00:00"
         }
       ],
       "recommendation": {
@@ -71109,9 +71109,9 @@
           "market": "EU",
           "currency": "EUR",
           "price_minor": 50000,
-          "availability": "in_stock",
+          "availability": "out_of_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T09:57:16+00:00"
+          "checked_at": "2026-12-04T12:56:02+00:00"
         },
         {
           "product_id": 306,
@@ -71123,7 +71123,7 @@
           "price_minor": 50000,
           "availability": "out_of_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T09:57:16+00:00"
+          "checked_at": "2026-12-04T12:56:02+00:00"
         },
         {
           "product_id": 306,
@@ -71135,7 +71135,7 @@
           "price_minor": 50000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T09:57:16+00:00"
+          "checked_at": "2026-12-04T12:56:02+00:00"
         },
         {
           "product_id": 306,
@@ -71147,7 +71147,7 @@
           "price_minor": 50000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T09:57:16+00:00"
+          "checked_at": "2026-12-04T12:56:02+00:00"
         },
         {
           "product_id": 306,
@@ -71159,7 +71159,7 @@
           "price_minor": 50000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T09:57:16+00:00"
+          "checked_at": "2026-12-04T12:56:02+00:00"
         }
       ],
       "recommendation": {
@@ -94897,7 +94897,7 @@
           "price_minor": 24000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T09:57:37+00:00"
+          "checked_at": "2026-12-04T12:56:04+00:00"
         },
         {
           "product_id": 310,
@@ -94909,7 +94909,7 @@
           "price_minor": 24000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T09:57:37+00:00"
+          "checked_at": "2026-12-04T12:56:04+00:00"
         },
         {
           "product_id": 310,
@@ -94921,7 +94921,7 @@
           "price_minor": 24000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T09:57:37+00:00"
+          "checked_at": "2026-12-04T12:56:04+00:00"
         },
         {
           "product_id": 310,
@@ -94933,7 +94933,7 @@
           "price_minor": 24000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T09:57:37+00:00"
+          "checked_at": "2026-12-04T12:56:04+00:00"
         }
       ],
       "recommendation": {
@@ -101379,7 +101379,7 @@
           "price_minor": 18000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T10:03:37+00:00"
+          "checked_at": "2026-12-04T12:56:07+00:00"
         },
         {
           "product_id": 363,
@@ -101391,7 +101391,7 @@
           "price_minor": 18000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T10:03:37+00:00"
+          "checked_at": "2026-12-04T12:56:07+00:00"
         },
         {
           "product_id": 363,
@@ -101403,7 +101403,7 @@
           "price_minor": 18000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T10:03:37+00:00"
+          "checked_at": "2026-12-04T12:56:07+00:00"
         },
         {
           "product_id": 363,
@@ -101415,7 +101415,7 @@
           "price_minor": 18000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T10:03:37+00:00"
+          "checked_at": "2026-12-04T12:56:07+00:00"
         },
         {
           "product_id": 363,
@@ -101427,7 +101427,7 @@
           "price_minor": 18000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T10:03:37+00:00"
+          "checked_at": "2026-12-04T12:56:07+00:00"
         },
         {
           "product_id": 363,
@@ -101439,7 +101439,7 @@
           "price_minor": 18000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T10:03:37+00:00"
+          "checked_at": "2026-12-04T12:56:07+00:00"
         },
         {
           "product_id": 363,
@@ -101451,7 +101451,7 @@
           "price_minor": 18000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T10:03:37+00:00"
+          "checked_at": "2026-12-04T12:56:07+00:00"
         },
         {
           "product_id": 363,
@@ -101463,7 +101463,7 @@
           "price_minor": 18000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T10:03:37+00:00"
+          "checked_at": "2026-12-04T12:56:07+00:00"
         },
         {
           "product_id": 363,
@@ -101475,7 +101475,7 @@
           "price_minor": 18000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T10:03:37+00:00"
+          "checked_at": "2026-12-04T12:56:07+00:00"
         },
         {
           "product_id": 363,
@@ -101487,7 +101487,7 @@
           "price_minor": 18000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T10:03:37+00:00"
+          "checked_at": "2026-12-04T12:56:07+00:00"
         },
         {
           "product_id": 363,
@@ -101499,7 +101499,7 @@
           "price_minor": 18000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T10:03:37+00:00"
+          "checked_at": "2026-12-04T12:56:07+00:00"
         },
         {
           "product_id": 363,
@@ -101511,7 +101511,7 @@
           "price_minor": 18000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T10:03:37+00:00"
+          "checked_at": "2026-12-04T12:56:07+00:00"
         },
         {
           "product_id": 363,
@@ -101523,7 +101523,7 @@
           "price_minor": 18000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T10:03:37+00:00"
+          "checked_at": "2026-12-04T12:56:07+00:00"
         },
         {
           "product_id": 363,
@@ -101535,7 +101535,7 @@
           "price_minor": 18000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T10:03:37+00:00"
+          "checked_at": "2026-12-04T12:56:07+00:00"
         },
         {
           "product_id": 363,
@@ -101547,7 +101547,7 @@
           "price_minor": 18000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T10:03:37+00:00"
+          "checked_at": "2026-12-04T12:56:07+00:00"
         },
         {
           "product_id": 363,
@@ -101557,9 +101557,9 @@
           "market": "EU",
           "currency": "EUR",
           "price_minor": 18000,
-          "availability": "out_of_stock",
+          "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T10:03:37+00:00"
+          "checked_at": "2026-12-04T12:56:07+00:00"
         },
         {
           "product_id": 363,
@@ -101571,7 +101571,7 @@
           "price_minor": 18000,
           "availability": "out_of_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T10:03:37+00:00"
+          "checked_at": "2026-12-04T12:56:07+00:00"
         },
         {
           "product_id": 363,
@@ -101583,7 +101583,7 @@
           "price_minor": 18000,
           "availability": "out_of_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T10:03:37+00:00"
+          "checked_at": "2026-12-04T12:56:07+00:00"
         }
       ],
       "recommendation": {
@@ -102304,7 +102304,7 @@
           "price_minor": 17000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T10:40:31+00:00"
+          "checked_at": "2026-12-04T12:56:09+00:00"
         },
         {
           "product_id": 599,
@@ -102316,7 +102316,7 @@
           "price_minor": 17000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T10:40:31+00:00"
+          "checked_at": "2026-12-04T12:56:09+00:00"
         },
         {
           "product_id": 599,
@@ -102328,7 +102328,7 @@
           "price_minor": 17000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T10:40:31+00:00"
+          "checked_at": "2026-12-04T12:56:09+00:00"
         },
         {
           "product_id": 599,
@@ -102340,7 +102340,7 @@
           "price_minor": 17000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T10:40:31+00:00"
+          "checked_at": "2026-12-04T12:56:09+00:00"
         }
       ],
       "recommendation": {
@@ -148369,7 +148369,7 @@
           "price_minor": 60000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T09:42:14+00:00"
+          "checked_at": "2026-12-04T12:56:11+00:00"
         },
         {
           "product_id": 137,
@@ -148381,7 +148381,7 @@
           "price_minor": 60000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T09:42:14+00:00"
+          "checked_at": "2026-12-04T12:56:11+00:00"
         },
         {
           "product_id": 137,
@@ -148393,7 +148393,7 @@
           "price_minor": 60000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T09:42:14+00:00"
+          "checked_at": "2026-12-04T12:56:11+00:00"
         },
         {
           "product_id": 137,
@@ -148405,7 +148405,7 @@
           "price_minor": 60000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T09:42:14+00:00"
+          "checked_at": "2026-12-04T12:56:11+00:00"
         },
         {
           "product_id": 137,
@@ -148417,7 +148417,7 @@
           "price_minor": 60000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T09:42:14+00:00"
+          "checked_at": "2026-12-04T12:56:11+00:00"
         },
         {
           "product_id": 137,
@@ -148429,7 +148429,7 @@
           "price_minor": 60000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T09:42:14+00:00"
+          "checked_at": "2026-12-04T12:56:11+00:00"
         }
       ],
       "recommendation": {
@@ -149564,7 +149564,7 @@
           "price_minor": 65000,
           "availability": "out_of_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T09:42:54+00:00"
+          "checked_at": "2026-12-04T12:56:13+00:00"
         },
         {
           "product_id": 191,
@@ -149576,7 +149576,7 @@
           "price_minor": 65000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T09:42:54+00:00"
+          "checked_at": "2026-12-04T12:56:13+00:00"
         },
         {
           "product_id": 191,
@@ -149588,7 +149588,7 @@
           "price_minor": 65000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T09:42:54+00:00"
+          "checked_at": "2026-12-04T12:56:13+00:00"
         },
         {
           "product_id": 191,
@@ -149600,7 +149600,7 @@
           "price_minor": 65000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T09:42:54+00:00"
+          "checked_at": "2026-12-04T12:56:13+00:00"
         },
         {
           "product_id": 191,
@@ -149612,7 +149612,7 @@
           "price_minor": 65000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T09:42:54+00:00"
+          "checked_at": "2026-12-04T12:56:13+00:00"
         }
       ],
       "recommendation": {
@@ -150218,7 +150218,7 @@
           "price_minor": 65000,
           "availability": "out_of_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T09:43:14+00:00"
+          "checked_at": "2026-12-04T12:56:15+00:00"
         },
         {
           "product_id": 214,
@@ -150228,9 +150228,9 @@
           "market": "EU",
           "currency": "EUR",
           "price_minor": 65000,
-          "availability": "in_stock",
+          "availability": "out_of_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T09:43:14+00:00"
+          "checked_at": "2026-12-04T12:56:15+00:00"
         },
         {
           "product_id": 214,
@@ -150242,7 +150242,7 @@
           "price_minor": 65000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T09:43:14+00:00"
+          "checked_at": "2026-12-04T12:56:15+00:00"
         },
         {
           "product_id": 214,
@@ -150254,7 +150254,7 @@
           "price_minor": 65000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T09:43:14+00:00"
+          "checked_at": "2026-12-04T12:56:15+00:00"
         },
         {
           "product_id": 214,
@@ -150266,7 +150266,7 @@
           "price_minor": 65000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T09:43:14+00:00"
+          "checked_at": "2026-12-04T12:56:15+00:00"
         }
       ],
       "recommendation": {
@@ -151431,7 +151431,7 @@
           "price_minor": 85000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T09:45:14+00:00"
+          "checked_at": "2026-12-04T12:56:17+00:00"
         },
         {
           "product_id": 245,
@@ -151443,7 +151443,7 @@
           "price_minor": 85000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T09:45:14+00:00"
+          "checked_at": "2026-12-04T12:56:17+00:00"
         },
         {
           "product_id": 245,
@@ -151455,7 +151455,7 @@
           "price_minor": 85000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T09:45:14+00:00"
+          "checked_at": "2026-12-04T12:56:17+00:00"
         },
         {
           "product_id": 245,
@@ -151467,7 +151467,7 @@
           "price_minor": 85000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T09:45:14+00:00"
+          "checked_at": "2026-12-04T12:56:17+00:00"
         },
         {
           "product_id": 245,
@@ -151479,7 +151479,7 @@
           "price_minor": 85000,
           "availability": "out_of_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T09:45:14+00:00"
+          "checked_at": "2026-12-04T12:56:17+00:00"
         }
       ],
       "recommendation": {
@@ -152037,7 +152037,7 @@
           "price_minor": 85000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T09:45:33+00:00"
+          "checked_at": "2026-12-04T12:56:19+00:00"
         },
         {
           "product_id": 247,
@@ -152049,7 +152049,7 @@
           "price_minor": 85000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T09:45:33+00:00"
+          "checked_at": "2026-12-04T12:56:19+00:00"
         },
         {
           "product_id": 247,
@@ -152059,9 +152059,9 @@
           "market": "EU",
           "currency": "EUR",
           "price_minor": 85000,
-          "availability": "out_of_stock",
+          "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T09:45:33+00:00"
+          "checked_at": "2026-12-04T12:56:19+00:00"
         },
         {
           "product_id": 247,
@@ -152073,7 +152073,7 @@
           "price_minor": 85000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T09:45:33+00:00"
+          "checked_at": "2026-12-04T12:56:19+00:00"
         },
         {
           "product_id": 247,
@@ -152085,7 +152085,7 @@
           "price_minor": 85000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T09:45:33+00:00"
+          "checked_at": "2026-12-04T12:56:19+00:00"
         }
       ],
       "recommendation": {
@@ -152643,7 +152643,7 @@
           "price_minor": 85000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T09:50:37+00:00"
+          "checked_at": "2026-12-04T12:56:21+00:00"
         },
         {
           "product_id": 260,
@@ -152655,7 +152655,7 @@
           "price_minor": 85000,
           "availability": "out_of_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T09:50:37+00:00"
+          "checked_at": "2026-12-04T12:56:21+00:00"
         },
         {
           "product_id": 260,
@@ -152667,7 +152667,7 @@
           "price_minor": 85000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T09:50:37+00:00"
+          "checked_at": "2026-12-04T12:56:21+00:00"
         },
         {
           "product_id": 260,
@@ -152679,7 +152679,7 @@
           "price_minor": 85000,
           "availability": "out_of_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T09:50:37+00:00"
+          "checked_at": "2026-12-04T12:56:21+00:00"
         }
       ],
       "recommendation": {
@@ -153232,7 +153232,7 @@
           "price_minor": 85000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T09:51:17+00:00"
+          "checked_at": "2026-12-04T12:56:23+00:00"
         },
         {
           "product_id": 261,
@@ -153244,7 +153244,7 @@
           "price_minor": 85000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T09:51:17+00:00"
+          "checked_at": "2026-12-04T12:56:23+00:00"
         },
         {
           "product_id": 261,
@@ -153256,7 +153256,7 @@
           "price_minor": 85000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T09:51:17+00:00"
+          "checked_at": "2026-12-04T12:56:23+00:00"
         }
       ],
       "recommendation": {
@@ -155989,7 +155989,7 @@
           "price_minor": 75000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T09:53:37+00:00"
+          "checked_at": "2026-12-04T12:56:24+00:00"
         },
         {
           "product_id": 274,
@@ -156001,7 +156001,7 @@
           "price_minor": 75000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T09:53:37+00:00"
+          "checked_at": "2026-12-04T12:56:24+00:00"
         },
         {
           "product_id": 274,
@@ -156013,7 +156013,7 @@
           "price_minor": 75000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T09:53:37+00:00"
+          "checked_at": "2026-12-04T12:56:24+00:00"
         },
         {
           "product_id": 274,
@@ -156025,7 +156025,7 @@
           "price_minor": 75000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T09:53:37+00:00"
+          "checked_at": "2026-12-04T12:56:24+00:00"
         }
       ],
       "recommendation": {
@@ -156560,9 +156560,9 @@
           "market": "EU",
           "currency": "EUR",
           "price_minor": 75000,
-          "availability": "out_of_stock",
+          "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T09:54:17+00:00"
+          "checked_at": "2026-12-04T12:56:26+00:00"
         },
         {
           "product_id": 280,
@@ -156574,7 +156574,7 @@
           "price_minor": 75000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T09:54:17+00:00"
+          "checked_at": "2026-12-04T12:56:26+00:00"
         },
         {
           "product_id": 280,
@@ -156586,7 +156586,7 @@
           "price_minor": 75000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T09:54:17+00:00"
+          "checked_at": "2026-12-04T12:56:26+00:00"
         },
         {
           "product_id": 280,
@@ -156598,7 +156598,7 @@
           "price_minor": 75000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T09:54:17+00:00"
+          "checked_at": "2026-12-04T12:56:26+00:00"
         }
       ],
       "recommendation": {
@@ -164567,7 +164567,7 @@
           "price_minor": 52000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T10:02:37+00:00"
+          "checked_at": "2026-12-04T12:56:28+00:00"
         },
         {
           "product_id": 354,
@@ -164579,7 +164579,7 @@
           "price_minor": 52000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T10:02:37+00:00"
+          "checked_at": "2026-12-04T12:56:28+00:00"
         },
         {
           "product_id": 354,
@@ -164591,7 +164591,7 @@
           "price_minor": 52000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T10:02:37+00:00"
+          "checked_at": "2026-12-04T12:56:28+00:00"
         },
         {
           "product_id": 354,
@@ -164603,7 +164603,7 @@
           "price_minor": 52000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T10:02:37+00:00"
+          "checked_at": "2026-12-04T12:56:28+00:00"
         }
       ],
       "recommendation": {
@@ -189514,7 +189514,7 @@
           "price_minor": 40000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T10:32:37+00:00"
+          "checked_at": "2026-12-04T12:56:30+00:00"
         },
         {
           "product_id": 588,
@@ -189526,7 +189526,7 @@
           "price_minor": 40000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T10:32:37+00:00"
+          "checked_at": "2026-12-04T12:56:30+00:00"
         },
         {
           "product_id": 588,
@@ -189538,7 +189538,7 @@
           "price_minor": 40000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T10:32:37+00:00"
+          "checked_at": "2026-12-04T12:56:30+00:00"
         },
         {
           "product_id": 588,
@@ -189550,7 +189550,7 @@
           "price_minor": 40000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T10:32:37+00:00"
+          "checked_at": "2026-12-04T12:56:30+00:00"
         },
         {
           "product_id": 588,
@@ -189562,7 +189562,7 @@
           "price_minor": 40000,
           "availability": "in_stock",
           "price_kind": "sale",
-          "checked_at": "2026-11-18T10:32:37+00:00"
+          "checked_at": "2026-12-04T12:56:30+00:00"
         }
       ],
       "recommendation": {

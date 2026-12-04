@@ -20,11 +20,12 @@ async def lifespan(app):
         while True:
             await asyncio.to_thread(learner.maybe_train)
             await asyncio.sleep(3600)
-    task = asyncio.create_task(training_loop())
+    task = asyncio.create_task(training_loop()) if os.environ.get('SKING_LEARN_FROM_FEEDBACK') == '1' else None
     yield
-    task.cancel()
-    with contextlib.suppress(asyncio.CancelledError):
-        await task
+    if task:
+        task.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await task
 
 
 app = FastAPI(title='Sking Catalogue Recommendations', version='2.0.0', lifespan=lifespan)
@@ -36,7 +37,8 @@ class SkiProfile(BaseModel):
     taille_cm: float = Field(ge=140, le=210)
     poids_kg: float = Field(ge=40, le=150)
     niveau: int = Field(ge=1, le=4)
-    style: Literal['piste', 'all_mountain', 'freeride']
+    discipline: Literal['alpin', 'randonnee', 'snowboard'] = 'alpin'
+    style: Literal['piste', 'all_mountain', 'freeride', 'freestyle']
     budget: float | None = Field(default=None, ge=100, le=10000)
     mode: Literal['duo', 'ski_only'] = 'duo'
     rythme: Literal['tranquille', 'equilibre', 'sportif'] = 'equilibre'
@@ -45,6 +47,10 @@ class SkiProfile(BaseModel):
     norme_semelle: Literal['unknown', 'alpine', 'gripwalk', 'touring'] = 'unknown'
     semelle_mm: float | None = Field(default=None, ge=200, le=400)
     din: float | None = Field(default=None, ge=.5, le=20)
+    priorite_rando: Literal['montee', 'equilibre', 'descente'] = 'equilibre'
+    pointure_eu: float | None = Field(default=None, ge=34, le=52)
+    inserts_tech: Literal['unknown', 'yes', 'no'] = 'unknown'
+    inclure_chaussures: bool = False
 
 
 class Feedback(BaseModel):
@@ -56,11 +62,14 @@ class Feedback(BaseModel):
 
 @app.get('/health')
 def health():
-    return {'status': 'ok', 'policy_version': POLICY_VERSION, 'catalogue_products': len(engine.products()), 'learning_active': learner.active}
+    return {'status': 'ok', 'policy_version': POLICY_VERSION, 'catalogue_products': len(engine.products()),
+            'learning_active': engine.learning_enabled and learner.active}
 
 
 @app.post('/recommendations')
 def recommendations(profile: SkiProfile):
+    if profile.style == 'freestyle' and profile.discipline != 'snowboard':
+        raise HTTPException(status_code=422, detail='Le terrain freestyle est proposé pour le snowboard.')
     return engine.recommend(profile.model_dump())
 
 

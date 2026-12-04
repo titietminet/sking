@@ -12,7 +12,7 @@ from pathlib import Path
 from .learning import LEARNED_WEIGHT
 
 ROOT = Path(__file__).resolve().parents[1]
-POLICY_VERSION = 'catalogue-v8'
+POLICY_VERSION = 'catalogue-v9'
 MAX_OFFER_AGE_DAYS = 7
 PREFERRED_BUDGET_MARGIN_PERCENT = 15
 COMPARABLE_FIT_MARGIN = .12
@@ -402,12 +402,12 @@ def budget_choices(options, budget):
     return selected
 
 
-def public_item(product, variant, offer):
+def public_item(product, variant, offer=None):
     return {'product_id': product['id'], 'name': product['name'], 'brand': product['brand'],
             'manufacturer_ref': product['manufacturer_ref'], 'variant_key': variant['variant_key'],
-            'length_cm': variant['length_cm'], 'brake_width_mm': variant['brake_width_mm'],
-            'color': variant.get('color'), 'price_minor': offer['price_minor'],
-            'offer_url': offer['source_url'], 'checked_at': offer['checked_at'],
+            'length_cm': variant['length_cm'], 'brake_width_mm': variant['brake_width_mm'], 'size_label': variant.get('size_label'),
+            'color': variant.get('color'), 'price_minor': offer['price_minor'] if offer else None,
+            'offer_url': offer['source_url'] if offer else None, 'checked_at': offer['checked_at'] if offer else None,
             'catalogue_url': f"/catalogue/{product['id']}", 'image_url': product.get('image_url')}
 
 
@@ -416,21 +416,41 @@ class RecommendationEngine:
         self.path = Path(catalog_path or ROOT / 'catalog/data/catalog.json')
         live = os.environ.get('SKING_LIVE_CATALOG') if catalog_path is None else None
         self.live = Path(live) if live else None
+        self.expansion = self.path.with_name('equipment.json') if catalog_path is None else None
         self.learner = learner
+        self.learning_enabled = os.environ.get('SKING_LEARN_FROM_FEEDBACK') == '1'
         self._mtime = None
         self._products = []
 
     def products(self):
         path = self.live if self.live and self.live.is_file() else self.path
-        mtime = (path, path.stat().st_mtime_ns)
+        expansion = self.expansion if self.expansion and self.expansion.is_file() else None
+        mtime = (path, path.stat().st_ino, path.stat().st_mtime_ns,
+                 expansion.stat().st_mtime_ns if expansion else None)
         if mtime != self._mtime:
             products = json.loads(path.read_text())['products']
+            if expansion:
+                supplemental = json.loads(expansion.read_text())
+                by_id = {p['id']: p for p in products}
+                for product in supplemental['products']:
+                    live_product = by_id.get(product['id'], product)
+                    by_id[product['id']] = dict(product, offers=live_product['offers'])
+                for product in by_id.values():
+                    review = supplemental['reviews'].get(f"{product['brand']}:{product['manufacturer_ref']}")
+                    if review:
+                        product.update(review)
+                products = list(by_id.values())
             self._products, self._mtime = products, mtime
         return self._products
 
     def recommend(self, profile, timestamp=None):
+        from .equipment import boot_suggestions, recommend_discipline, technical_alpine
+
         timestamp = timestamp or datetime.now(timezone.utc)
         products = self.products()
+        discipline = profile.get('discipline', 'alpin')
+        if discipline != 'alpin':
+            return recommend_discipline(products, profile, timestamp)
         target = target_length(profile)
         requested_budget = profile.get('budget')
         budget = round(requested_budget * 100) if requested_budget is not None else None
@@ -478,7 +498,7 @@ class RecommendationEngine:
         options = []
         cheapest = None
         for p in products:
-            if p['kind'] != 'ski':
+            if p['kind'] != 'ski' or p.get('discipline', 'alpin') != 'alpin':
                 continue
             if not adult_recreational(p):
                 rejected['public_ou_pratique_specialisee'] += 1
@@ -549,7 +569,7 @@ class RecommendationEngine:
                     features = [length_fit, width_fit, ability_fit, turn_fit, fixation_fit, fixation_terrain,
                                 brake_fit, economy, profile['niveau'] / 4, style == 'piste', style == 'freeride',
                                 profile['rythme'] == 'sportif', profile['rythme'] == 'tranquille', bool(bp), base]
-                    learned = self.learner.predict(features) if self.learner else None
+                    learned = self.learner.predict(features) if self.learner and self.learning_enabled else None
                     score = base if learned is None else (1 - LEARNED_WEIGHT) * base + LEARNED_WEIGHT * learned
                     checks = [{'label': 'Variante disponible et prix daté', 'status': 'pass'}]
                     if skier_weights:
@@ -586,6 +606,7 @@ class RecommendationEngine:
                                     '_length_gap': abs(length - target), '_width_gap': abs(waist - preferred_waist),
                                     'reasons': reasons, 'tradeoffs': tradeoffs, 'pack_alternative': alternate_pack,
                                     'checks': checks, 'warnings': warnings, '_features': features,
+                                    'boot_systems': ba['boot_norms'] if ba else [],
                                     'shoe_check_pending': bool(bp and (not boot_norm or boot_length is None))})
         options.sort(key=lambda x: (-x['score'], x['total_price_minor'], x['id']))
         selected = budget_choices(options, budget)
@@ -595,7 +616,7 @@ class RecommendationEngine:
                                semelle_mm=round(profile['semelle_mm']/10)*10 if profile['semelle_mm'] else None)
         group = hashlib.sha256(json.dumps(grouped_profile, sort_keys=True).encode()).hexdigest()
         for option in selected:
-            if self.learner:
+            if self.learner and self.learning_enabled:
                 option['feedback_token'] = self.learner.token(option['id'], option['_features'], group)
             for key in ('_features', '_fit', '_length_gap', '_width_gap', '_binding_terrain', '_turn_fit', '_setup'):
                 option.pop(key)
@@ -610,12 +631,15 @@ class RecommendationEngine:
             equipment = 'Aucun duo documenté' if duo_requested else 'Aucun ski vendu seul'
             budget_note = ' à ce budget' if budget is not None else ''
             message = f'{equipment} en stock ne correspond à votre profil{budget_note}.'
-        return {'policy_version': POLICY_VERSION, 'engine': 'hybrid' if self.learner and self.learner.active else 'explainable',
+        return {'policy_version': POLICY_VERSION,
+                'engine': 'hybrid' if self.learner and self.learning_enabled and self.learner.active else 'explainable',
+                'discipline': discipline, 'technical_options': technical_alpine(products, profile, target, selected, timestamp),
+                'boot_suggestions': boot_suggestions(products, profile, selected),
                 'target_length_cm': target, 'length_window_cm': [round(target-8, 1), round(target+8, 1)],
                 'recommendations': selected, 'message': message,
                 'upgrade_limit_minor': allowance,
                 'budget_minor': budget,
                 'mode': mode,
                 'notice': 'Présélection indicative pour adultes ; le repère de longueur et le classement ne constituent pas une validation en atelier.',
-                'learning': self.learner.status() if self.learner else {'active': False},
+                'learning': self.learner.status() if self.learner and self.learning_enabled else {'active': False},
                 'coverage': {'catalogue_products': len(products), 'eligible_options': len(options), 'excluded': dict(rejected)}}

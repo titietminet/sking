@@ -6,6 +6,7 @@ COPY service/requirements.txt ./service/requirements.txt
 RUN pip install --no-cache-dir -r service/requirements.txt
 COPY service ./service
 COPY catalog/data/catalog.json ./catalog/data/catalog.json
+COPY catalog/data/equipment.json ./catalog/data/equipment.json
 RUN useradd --system --uid 10001 sking && mkdir /data && chown sking /data
 USER sking
 EXPOSE 8000
