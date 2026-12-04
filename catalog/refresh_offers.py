@@ -14,11 +14,16 @@ from enrich_catalog import extract
 from import_catalog import ROOT, Fetcher
 
 SEED = ROOT / 'data/catalog.json'
+EXPANSION = ROOT / 'data/equipment.json'
 LIVE = Path('/catalog-live/catalog.json')
 
 
 def refresh():
     catalogue = json.loads(SEED.read_text())
+    expansion = json.loads(EXPANSION.read_text())
+    products = {p['id']: p for p in catalogue['products']}
+    products.update((p['id'], p) for p in expansion['products'])
+    catalogue['products'] = list(products.values())
     try:
         previous = json.loads(LIVE.read_text())
     except FileNotFoundError:
@@ -39,6 +44,8 @@ def refresh():
                     known[key] = offer
         product['offers'] = list(known.values())
         urls = {o['source_url'] for o in product['offers'] if o['currency'] == 'EUR' and o['price_kind'] == 'sale'}
+        if product.get('offer_format'):
+            urls = {product['source_url']}
         for url in sorted(urls):
             host = urlsplit(url)
             jobs[f'{host.scheme}://{host.netloc}'][url].append(product)
@@ -86,14 +93,16 @@ def refresh():
                 for product in products:
                     offers, _ = extract(content, product, url)
                     with lock:
-                        keys = {offer_key(o) for o in product['offers'] if o['variant_key']}
+                        current = {offer_key(o): o for o in product['offers']}
+                        keys = {key for key, offer in current.items() if offer['variant_key']}
                         verified = {offer_key(o): dict(o, seller=product['brand'], checked_at=checked_at)
-                                    for o in offers if o['currency'] == 'EUR' and offer_key(o) in keys}
+                                    for o in offers if o['currency'] == 'EUR'
+                                    and (offer_key(o) in keys or product.get('offer_format'))}
                         if verified:
-                            product['offers'] = [
-                                verified[offer_key(o)] if offer_key(o) in verified and checked_at >= o['checked_at'] else o
-                                for o in product['offers']
-                            ]
+                            for key, offer in verified.items():
+                                if key not in current or checked_at >= current[key]['checked_at']:
+                                    current[key] = offer
+                            product['offers'] = list(current.values())
                             pending = True
                             count += 1
                             publish()

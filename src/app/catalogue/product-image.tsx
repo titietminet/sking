@@ -2,11 +2,11 @@
 
 import { useState } from "react";
 
-export default function ProductImage({ src, name, kind }: { src?: string; name: string; kind: string }) {
+export default function ProductImage({ src, name, kind, eager = false }: { src?: string; name: string; kind: string; eager?: boolean }) {
   const [failed, setFailed] = useState(false);
-  return <div className={`catalogue-image ${kind === "ski" ? "catalogue-image--ski" : ""}`}>
+  return <div className={`catalogue-image ${kind === "ski" || kind === "snowboard" ? "catalogue-image--long" : ""}`}>
     {src && !failed
-      ? <img src={src} alt={name} loading="lazy" decoding="async" onError={() => setFailed(true)} />
-      : <div className="catalogue-image-missing"><span>{kind === "ski" ? "SKIS" : "FIXATIONS"}</span><p>Image non disponible</p></div>}
+      ? <img src={src} alt={name} loading={eager ? "eager" : "lazy"} decoding="async" onError={() => setFailed(true)} />
+      : <span className="catalogue-image-missing">Image non disponible</span>}
   </div>;
 }

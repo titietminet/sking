@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "sking — Trouvez votre ligne",
-  description: "Le bon ski, les bonnes fixations. Recommandés pour vous.",
+  description: "Ski alpin, ski de randonnée et snowboard. Trouvez le matériel adapté à votre pratique.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

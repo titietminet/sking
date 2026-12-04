@@ -50,11 +50,45 @@ def market(url, currency):
     return {'EUR': 'EU', 'USD': 'US', 'GBP': 'GB', 'CAD': 'CA'}.get(currency, 'unknown')
 
 
+def storefront_offers(main, product, source_url):
+    shop = product['offer_format']
+    parsed = urllib.parse.urlsplit(source_url)
+    main_url = urllib.parse.urlsplit(main.get('url', ''))
+    if (parsed.netloc, parsed.path) != (main_url.netloc, main_url.path):
+        return []
+    if shop == 'black-crows':
+        if not re.match(r'^' + re.escape(product['manufacturer_ref']) + '-', str(main.get('sku', ''))):
+            return []
+        entries = [(o.get('sku'), o) for o in main.get('offers', [])]
+    else:
+        entries = [(v.get('sku'), v.get('offers', {})) for v in main.get('hasVariant', [])]
+    known_keys = {variant['variant_key'] for variant in product['variants']}
+    result = []
+    for key, raw in entries:
+        url = urllib.parse.urlsplit(raw.get('url', ''))
+        query = urllib.parse.parse_qs(url.query)
+        ids = query.get('variant', [])
+        if (key not in known_keys or (url.scheme, url.netloc, url.path) != (parsed.scheme, parsed.netloc, parsed.path)
+                or len(ids) != 1 or not ids[0].isdigit() or raw.get('priceCurrency') != 'EUR'):
+            continue
+        price = money(raw.get('price'))
+        if price:
+            query = {'country': 'FR', 'variant': ids[0]} if shop == 'black-crows' else {'variant': ids[0]}
+            result.append(dict(variant_key=key, source_url=url._replace(query=urllib.parse.urlencode(query), fragment='').geturl(),
+                               currency='EUR', market='FR', price_minor=price, availability=status(raw.get('availability')),
+                               price_kind='sale'))
+    return result
+
+
 def extract(content, product, source_url):
     """Restrict extraction to the main product; never read recommendation tile offers."""
     nodes = list(walk_json(jsonld(content)))
     main = next((n for n in nodes if str(n.get('@type', '')).lower() in ('product', 'productgroup')), {})
     offers, seasons = [], []
+    if product.get('offer_format') in ('black-crows', 'burton'):
+        if product['offer_format'] == 'black-crows' and not re.search(r'Shopify\.country\s*=\s*"FR"', content):
+            return [], []
+        return storefront_offers(main, product, source_url), []
     if product['brand'] == 'Dynafit':
         for key, variant in dynafit_variants(content, product['manufacturer_ref']).items():
             if variant['isMissingPrice'] is not False:

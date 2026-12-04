@@ -20,6 +20,7 @@ COPY --from=builder --chown=node:node /app/.next/standalone ./
 COPY --from=builder --chown=node:node /app/.next/static ./.next/static
 COPY --from=builder --chown=node:node /app/public ./public
 COPY --from=builder --chown=node:node /app/catalog/data/catalog.json ./catalog/data/catalog.json
+COPY --from=builder --chown=node:node /app/catalog/data/equipment.json ./catalog/data/equipment.json
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \

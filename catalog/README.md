@@ -1,13 +1,19 @@
-# Catalogue local de skis et fixations
+# Catalogue local du matériel
 
 La base SQLite `data/catalog.sqlite3` conserve les références fabricant collectées
-et leur provenance. Le catalogue de recherche et la vue SQL `sale_catalog`
-retiennent uniquement les références avec une offre de vente en EUR, marché FR
-ou EU, explicitement en stock et observée depuis moins de sept jours. Un ancien
-millésime encore disponible reste éligible. Une fiche présente sur un site, un
-tarif conseillé ou un stock inconnu ne prouvent pas qu'un produit est achetable.
-Les autres références restent archivées pour la traçabilité, hors recherche et
-hors sélection du moteur. Le stock n'est pas garanti entre deux observations.
+et leur provenance. L’interface affiche les fiches fabricant et permet de
+filtrer les offres en stock. Une offre vérifiée doit porter sur une variante
+précise, être en EUR sur le marché FR ou EU et avoir été relevée en stock
+depuis moins de sept jours. Un ancien millésime encore disponible reste éligible.
+
+`data/equipment.json` complète l’export SQLite avec des fiches sourcées de
+randonnée, de snowboard, de chaussures et de marques alpines supplémentaires.
+Le catalogue et le moteur chargent ces fiches en complément de `catalog.json`.
+Les champs `equipment` documentent les critères utilisés par la sélection.
+Les fiches provenant uniquement d’un listing restent consultables. Elles
+attendent des dimensions et critères fabricant détaillés avant d’être classées.
+Le service de mise à jour relit les offres issues des fiches françaises
+Burton, Black Crows et Dynafit par variante.
 
 L'importeur utilise Python 3.10 ou plus récent et sa bibliothèque standard.
 Il couvre les catalogues publics accessibles de Rossignol, Dynastar, LOOK, K2,
@@ -116,7 +122,8 @@ ont renvoyé HTTP 429. Certaines pages Salomon ont renvoyé HTTP 403. Ces accès
 limitent la couverture initiale et pourront être réessayés ultérieurement.
 Le catalogue reste partiel. En particulier, les références Salomon accessibles
 uniquement par listing et les fiches LOOK sans offre marchand ne permettent pas
-de prouver prix de vente et disponibilité en EUR. Elles restent archivées.
+de prouver prix de vente et disponibilité en EUR. Elles restent consultables
+sur leurs fiches fabricant.
 
 ## Préparer les recommandations
 
@@ -145,8 +152,8 @@ python3 -m unittest discover -s catalog -p 'test_*.py' -v
 
 ## Consulter la base
 
-La vue `/catalogue` permet de rechercher les références disponibles, de filtrer
-par équipement, marque, saison et prix maximum, puis de consulter les prix et
+La vue `/catalogue` permet de rechercher les références, de filtrer
+par discipline, équipement, marque, saison et prix maximum, puis de consulter les prix et
 leurs dates par variante. Le filtre « Saison non publiée » expose explicitement
 les éventuelles données manquantes.
 Elle utilise `data/catalog.json` côté serveur. Après une actualisation du
