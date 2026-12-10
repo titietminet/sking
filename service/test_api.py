@@ -4,6 +4,19 @@ from pydantic import ValidationError
 from service.api import SkiProfile
 from service.test_recommendations import PROFILE
 
+from fastapi.testclient import TestClient
+from service.api import app
+
+class ApiTests(unittest.TestCase):
+
+    def setUp(self):
+        self.client = TestClient(app) # crée un client permettant de simuler des requêtes HTTP vers le backend.
+
+    # vérifie que la requête a bien été envoyé
+    def test_health(self):
+        response = self.client.get("/health")
+        self.assertEqual(response.status_code, 200)
+
 
 class ProfileTests(unittest.TestCase):
 
