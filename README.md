@@ -195,10 +195,15 @@ docker compose up -d --build --wait
 
 ## Vérifications
 
+Le workflow GitHub Actions `PR checks` lance ces vérifications à chaque pull
+request. Pour les lancer localement, installez les dépendances Python du service.
+
 ```bash
-python3 -m unittest discover -s catalog -p 'test_*.py' -v
-python3 -m unittest service.test_recommendations service.test_equipment -v
+npm ci
+npm run lint
 npm run build
+python3 -m unittest discover -s service -t . -p 'test_*.py' -v
+python3 -m unittest discover -s catalog -p 'test_*.py' -v
 ```
 
 Les tests d’apprentissage utilisent exclusivement des données artificielles
