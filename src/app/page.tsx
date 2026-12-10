@@ -34,10 +34,10 @@ const initialProfile: Profile = {
   touring: "equilibre", priority: "equilibre", pace: "equilibre", norm: "unknown", sole: "", din: "",
   pointure: "", inserts: "unknown", boots: false,
 };
-const terrainChoices = [
+const terrainChoices: [string, string][] = [
   ["piste", "Piste"], ["all_mountain", "Polyvalent"], ["freeride", "Freeride"], ["freestyle", "Freestyle"],
 ];
-const priorityChoices: Record<string, string[][]> = {
+const priorityChoices: Record<string, [string, string][]> = {
   piste: [["virages_courts", "Virages courts"], ["grandes_courbes", "Grandes courbes"]],
   all_mountain: [["piste", "Plus orienté piste"], ["neige_souple", "Plus de neige souple"]],
   freeride: [["neige_variable", "Neige variable"], ["neige_profonde", "Neige profonde"]],
@@ -46,54 +46,95 @@ const tierLabels = {budget: "Choix principal", value: "Option économique", upgr
 const currency = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 2 });
 const euros = (minor: number) => currency.format(minor / 100);
 
-function NumberField({ label, unit, value, min, max, placeholder, onChange, required, step = "any" }: {
-  label: string; unit: string; value: string; min: number; max: number; placeholder?: string;
+function equipmentSize(item: Item, discipline: Discipline) {
+  if (discipline === "snowboard" && item.size_label) return item.size_label;
+  return item.length_cm == null ? item.size_label ?? null : `${item.length_cm.toLocaleString("fr-FR")} cm`;
+}
+
+function NumberField({ id, label, unit, value, min, max, placeholder, onChange, required, step = "any" }: {
+  id?: string; label: string; unit: string; value: string; min: number; max: number; placeholder?: string;
   onChange: (value: string) => void; required?: boolean; step?: string;
 }) {
-  return <label className="field"><span>{label}</span><span className="number-field">
-    <input type="number" min={min} max={max} step={step} value={value} required={required}
-      placeholder={placeholder} onChange={(event) => onChange(event.target.value)} />
-    {unit && <span aria-hidden="true">{unit}</span>}
-  </span></label>;
+  return <label className="field">
+    <span>{label}{unit && <span className="visually-hidden"> ({unit})</span>}</span>
+    <span className="number-field">
+      <input id={id} type="number" inputMode="decimal" min={min} max={max} step={step} value={value}
+        required={required} placeholder={placeholder} onChange={(event) => onChange(event.target.value)} />
+      {unit && <span aria-hidden="true">{unit}</span>}
+    </span>
+  </label>;
 }
 
-function SelectField({ label, value, options, onChange }: {
-  label: string; value: string; options: string[][]; onChange: (value: string) => void;
+function SelectField({ label, value, options, onChange, wideOnMobile }: {
+  label: string; value: string; options: [string, string][]; onChange: (value: string) => void; wideOnMobile?: boolean;
 }) {
   const id = useId();
-  return <div className="field"><label htmlFor={id}>{label}</label><select id={id} value={value} onChange={(event) => onChange(event.target.value)}>
-    {options.map(([key, text]) => <option value={key} key={key}>{text}</option>)}
-  </select></div>;
+  return <div className={wideOnMobile ? "field select-field select-field-wide" : "field select-field"}>
+    <label htmlFor={id}>{label}</label>
+    <select id={id} value={value} onChange={(event) => onChange(event.target.value)}>
+      {options.map(([key, text]) => <option value={key} key={key}>{text}</option>)}
+    </select>
+  </div>;
 }
 
-function SetupCard({ item, discipline, saved, onSave }: {
-  item: Setup; discipline: Discipline; saved: boolean; onSave: () => void;
+function SetupCard({ item, discipline, budgetMinor, saved, onSave }: {
+  item: Setup; discipline: Discipline; budgetMinor: number | null; saved: boolean; onSave: () => void;
 }) {
   const board = discipline === "snowboard";
-  const size = board && item.ski.size_label ? item.ski.size_label : `${item.ski.length_cm?.toLocaleString("fr-FR")} cm`;
-  const reasons = item.comparison?.length ? [...item.comparison.slice(0, 1), ...item.reasons.slice(0, 2)] : item.reasons.slice(0, 3);
-  return <article className="result-card">
+  const size = equipmentSize(item.ski, discipline);
+  const [mainReason, ...otherReasons] = [...(item.comparison ?? []), ...item.reasons];
+  const detailLines = [...new Set([
+    ...otherReasons,
+    ...item.checks.map((check) => check.status === "pending" ? `${check.label} à confirmer` : check.label),
+    ...item.warnings,
+    ...item.tradeoffs,
+  ])];
+  const partialPrice = item.price_scope !== "pack" ? item.ski.price_minor : null;
+  const price = item.total_price_minor ?? partialPrice;
+  const equipmentOnly = board ? "Planche seule" : "Skis seuls";
+  const priceLabel = item.total_price_minor === null ? equipmentOnly : {
+    pack: "Prix du pack", duo: board ? "Planche et fixation" : "Skis et fixations", ski_only: equipmentOnly,
+  }[item.price_scope];
+  const delta = item.budget_delta_minor;
+  const partialOverBudget = item.total_price_minor === null && price != null && budgetMinor != null && price > budgetMinor;
+  const bindingOffer = item.binding?.price_minor != null && item.binding.offer_url;
+  const needsWorkshop = item.checks.some((check) => check.status === "pending");
+
+  return <article className={item.tier === "budget" ? "result-card result-card-featured" : "result-card"}>
     <div className="result-card-main">
       <div className="result-product-photo"><ProductImage key={item.ski.catalogue_url} src={item.ski.image_url ?? undefined} name={item.ski.name} kind={board ? "snowboard" : "ski"} eager={item.tier === "budget"} /></div>
       <div className="result-product">
         <p className="product-brand">{item.tier ? <>{tierLabels[item.tier]} <span>·</span> </> : null}{item.ski.brand}</p>
         <h3><Link href={item.ski.catalogue_url}>{item.ski.name}</Link></h3>
-        <p className="result-specs">{size} <span>·</span> Patin {item.waist_mm.toLocaleString("fr-FR")} mm{item.radius_m != null && <> <span>·</span> Rayon {item.radius_m.toLocaleString("fr-FR")} m</>}</p>
+        <p className="result-specs">{size && <>{size} <span>·</span> </>}Patin {item.waist_mm.toLocaleString("fr-FR")} mm{item.radius_m != null && <> <span>·</span> Rayon {item.radius_m.toLocaleString("fr-FR")} m</>}</p>
         {item.included_equipment && <p className="setup-binding">{item.included_equipment}</p>}
         {item.binding && <p className="setup-binding">Avec <Link href={item.binding.catalogue_url}>{item.binding.name}</Link>{item.binding.size_label ? ` · ${item.binding.size_label}` : ""}</p>}
-        <ul className="result-reasons">{reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
       </div>
       <div className="result-buy">
-        {item.total_price_minor === null ? <p className="price-unknown">{item.ski.price_minor != null && item.price_scope !== "pack" ? `${board ? "Planche" : "Ski"} à ${euros(item.ski.price_minor)}` : "Prix à vérifier"}</p> : <strong className="result-price">{euros(item.total_price_minor)}</strong>}
-        {item.budget_delta_minor != null && <small>{item.budget_delta_minor === 0 ? "Au budget cible" : `${euros(Math.abs(item.budget_delta_minor))} ${item.budget_delta_minor > 0 ? "au-dessus" : "sous le budget"}`}</small>}
-        {item.ski.offer_url && <a className="button button-small" href={item.ski.offer_url} target="_blank" rel="noopener noreferrer">{item.price_scope === "pack" ? "Voir le pack" : board ? "Voir la planche" : "Voir le ski"} ↗</a>}
-        {item.binding?.offer_url && item.binding.price_minor != null && <a href={item.binding.offer_url} target="_blank" rel="noopener noreferrer">Voir la fixation ↗</a>}
-        <button className="button-link save-choice" type="button" aria-pressed={saved} onClick={onSave}>{saved ? "✓ Enregistré" : "Enregistrer"}</button>
+        <div className="result-cost">
+          {price == null ? <p className="price-unknown">Prix à vérifier</p> : <>
+            <p className="result-price-label">{priceLabel}</p>
+            <strong className="result-price">{euros(price)}</strong>
+          </>}
+          {delta != null && <small>{delta === 0 ? "Au budget cible" : `${euros(Math.abs(delta))} ${delta > 0 ? "au-dessus du budget" : "sous le budget"}`}</small>}
+          {partialOverBudget && <small>Au-dessus du budget cible</small>}
+        </div>
+        {needsWorkshop && <p className="result-check-note">Compatibilité à confirmer en atelier.</p>}
+        <div className="result-actions">
+          {item.ski.offer_url
+            ? <a className="button" href={item.ski.offer_url} target="_blank" rel="noopener noreferrer">{item.price_scope === "pack" ? "Voir le pack" : board ? "Voir la planche" : "Voir le ski"} <span aria-hidden="true">↗</span></a>
+            : <Link className="button button-outline" href={item.ski.catalogue_url}>Voir la fiche <span aria-hidden="true">→</span></Link>}
+          <button className="button button-outline save-choice" type="button" aria-pressed={saved} onClick={onSave}>{saved ? "✓ Enregistré" : "Enregistrer"}</button>
+        </div>
+        {bindingOffer && <div className="result-secondary-actions">
+          {bindingOffer && <a href={bindingOffer} target="_blank" rel="noopener noreferrer">Voir la fixation ↗</a>}
+        </div>}
       </div>
+      {mainReason && <p className="result-reason">{mainReason}</p>}
     </div>
-    {(item.checks.length > 0 || item.warnings.length > 0 || item.tradeoffs.length > 0 || item.pack_alternative) && <details className="result-details">
+    {(detailLines.length > 0 || item.pack_alternative) && <details className="result-details">
       <summary>Détails et points à vérifier</summary>
-      <ul>{[...item.checks.map((check) => check.status === "pending" ? `${check.label} à confirmer` : check.label), ...item.warnings, ...item.tradeoffs].map((line) => <li key={line}>{line}</li>)}</ul>
+      {detailLines.length > 0 && <ul>{detailLines.map((line) => <li key={line}>{line}</li>)}</ul>}
       {item.pack_alternative && <p><a href={item.pack_alternative.offer_url} target="_blank" rel="noopener noreferrer">Voir aussi le pack avec {item.pack_alternative.binding_name} à {euros(item.pack_alternative.price_minor)} ↗</a></p>}
     </details>}
   </article>;
@@ -113,6 +154,8 @@ export default function Home() {
   useEffect(() => {
     if (!focus.current) return;
     const target = document.getElementById(focus.current);
+    const details = target?.closest("details");
+    if (details) details.open = true;
     target?.focus({ preventScroll: true });
     if (result) window.scrollTo(0, 0);
     else target?.scrollIntoView({ block: "start" });
@@ -136,9 +179,9 @@ export default function Home() {
     try { localStorage.setItem("sking-saved", JSON.stringify(next)); } catch { /* The selection is still kept in memory. */ }
   }
 
-  function editProfile() {
+  function editProfile(target = "profil") {
     setError("");
-    focus.current = "profil";
+    focus.current = target;
     setResult(null);
   }
 
@@ -178,14 +221,15 @@ export default function Home() {
       <Link className="wordmark" href="/" aria-label="sking, accueil" onClick={result ? (event) => { event.preventDefault(); editProfile(); } : undefined}>sking<span>.</span></Link>
       <nav aria-label="Navigation principale"><Link href="/" aria-current="page" onClick={result ? (event) => { event.preventDefault(); editProfile(); } : undefined}>Ma sélection</Link><Link href="/catalogue">Catalogue <span aria-hidden="true">↗</span></Link></nav>
     </div></header>
+    <p className="visually-hidden" role="status">{isSubmitting ? "Recherche de votre équipement en cours." : ""}</p>
     {!result ? <main className="site-shell home-layout">
       <section className="home-intro" aria-labelledby="page-title">
         <h1 id="page-title">Trouvez votre<br className="desktop-break" /> équipement.</h1>
-        <p>Pour la station ou la randonnée. Comparez les modèles selon votre pratique, votre gabarit et votre budget.</p>
+        <p>Comparez les modèles selon votre pratique, votre gabarit et votre budget.</p>
         <div className="home-image" aria-hidden="true" />
         <Link className="text-link intro-link" href="/catalogue">Explorer le catalogue <span aria-hidden="true">↗</span></Link>
       </section>
-      <form className="profile-form" id="profil" aria-labelledby="profile-title" tabIndex={-1} onSubmit={submit}>
+      <form className="profile-form" id="profil" aria-labelledby="profile-title" aria-busy={isSubmitting} tabIndex={-1} onSubmit={submit}>
         <div className="profile-heading"><h2 id="profile-title">Votre profil</h2><p>Pour les adultes</p></div>
         <fieldset className="practice-field"><legend>Discipline</legend><div className="segments">
           {Object.entries(disciplines).map(([key, label]) => <label key={key}>
@@ -194,49 +238,62 @@ export default function Home() {
             <span>{label}</span>
           </label>)}
         </div></fieldset>
-        <div className="fields-grid">
+        <div className="fields-grid primary-fields">
           <NumberField label="Taille" unit="cm" min={140} max={210} placeholder="178" required value={profile.height} onChange={(value) => update("height", value)} />
           <NumberField label="Poids" unit="kg" min={40} max={150} placeholder="75" required value={profile.weight} onChange={(value) => update("weight", value)} />
-          <SelectField label={touring ? "Priorité en randonnée" : "Terrain principal"} value={touring ? profile.touring : profile.terrain}
+          <SelectField wideOnMobile={touring} label={touring ? "Priorité en randonnée" : "Terrain principal"} value={touring ? profile.touring : profile.terrain}
             options={touring ? [["montee", "Montée et légèreté"], ["equilibre", "Montée et descente"], ["descente", "Descente et portance"]] : terrainChoices.slice(0, board ? 4 : 3)}
             onChange={(value) => setProfile((current) => touring ? { ...current, touring: value } : { ...current, terrain: value, priority: "equilibre" })} />
           <SelectField label="Niveau" value={profile.level} options={[["1", "Débutant"], ["2", "Intermédiaire"], ["3", "Confirmé"], ["4", "Expert"]]} onChange={(value) => update("level", value)} />
-          <SelectField label="Équipement" value={profile.mode} options={[["duo", `${name} + fixations`], ["ski_only", board ? "Planche seule" : "Skis seuls"]]} onChange={(value) => update("mode", value as Mode)} />
-          <NumberField label="Budget cible (facultatif)" unit="€" min={100} max={10000} placeholder="Sans plafond" value={profile.budget} onChange={(value) => update("budget", value)} />
-          {board && <NumberField label="Pointure de boots EU (facultatif)" unit="EU" min={34} max={52} placeholder="43" value={profile.pointure} onChange={(value) => update("pointure", value)} />}
+          <SelectField wideOnMobile label="Équipement" value={profile.mode} options={[["duo", `${name} + fixations`], ["ski_only", board ? "Planche seule" : "Skis seuls"]]} onChange={(value) => update("mode", value as Mode)} />
+          {board && <NumberField label="Pointure (facultatif)" unit="EU" min={34} max={52} placeholder="43" value={profile.pointure} onChange={(value) => update("pointure", value)} />}
         </div>
-        <label className="checkbox-row"><input type="checkbox" checked={profile.boots} onChange={(event) => update("boots", event.target.checked)} /><span>Proposer aussi des {board ? "boots" : "chaussures"}<small>Modèles à essayer, hors budget de la sélection.</small></span></label>
-        <details className="profile-details" onInvalidCapture={(event) => { event.currentTarget.open = true; }}>
-          <summary>Affiner les critères</summary>
+        <details className="profile-details profile-options" onInvalidCapture={(event) => { event.currentTarget.open = true; }}>
+          <summary>
+            <span>Budget et options</span>
+            {profile.budget && <small>{euros(Number(profile.budget) * 100)}</small>}
+          </summary>
           <div className="fields-grid">
+            <NumberField id="budget-cible" label="Budget cible (facultatif)" unit="€" min={100} max={10000} placeholder="Sans plafond" value={profile.budget} onChange={(value) => update("budget", value)} />
             {!touring && <SelectField label="Rythme" value={profile.pace} options={[["equilibre", "Équilibré"], ["tranquille", "Tranquille"], ["sportif", "Sportif"]]} onChange={(value) => update("pace", value)} />}
             {touring && <SelectField label="Chaussures avec inserts tech" value={profile.inserts} options={[["unknown", "À déterminer"], ["yes", "Oui"], ["no", "Non"]]} onChange={(value) => update("inserts", value)} />}
             {!board && !touring && <><SelectField label="Préférence de terrain" value={profile.priority} options={[["equilibre", "Sans préférence"], ...(priorityChoices[profile.terrain] ?? [])]} onChange={(value) => update("priority", value)} />
               {profile.mode === "duo" && <>
-                <SelectField label="Norme de semelle" value={profile.norm} options={[["unknown", "À déterminer"], ["alpine", "Alpine adulte (ISO 5355 A)"], ["gripwalk", "GripWalk adulte (ISO 23223 A)"], ["touring", "Randonnée (ISO 9523)"]]} onChange={(value) => update("norm", value)} />
+                <SelectField label="Norme de semelle" value={profile.norm} options={[["unknown", "À déterminer"], ["alpine", "Alpine ISO 5355 A"], ["gripwalk", "GripWalk ISO 23223 A"], ["touring", "Randonnée ISO 9523"]]} onChange={(value) => update("norm", value)} />
                 <NumberField label="Longueur de semelle" unit="mm" min={200} max={400} placeholder="305" value={profile.sole} onChange={(value) => update("sole", value)} />
                 <NumberField label="DIN fourni par un atelier" unit="" min={0.5} max={20} value={profile.din} onChange={(value) => update("din", value)} />
               </>}
             </>}
           </div>
+          <label className="checkbox-row">
+            <input type="checkbox" checked={profile.boots} onChange={(event) => update("boots", event.target.checked)} />
+            <span>Proposer aussi des {board ? "boots" : "chaussures"}<small>Modèles à essayer, hors budget de la sélection.</small></span>
+          </label>
         </details>
         {error && <p role="alert" className="form-error">{error}</p>}
         <button className="button submit-button" type="submit" disabled={isSubmitting}>{isSubmitting ? "Sélection en cours…" : "Voir ma sélection"} <span aria-hidden="true">→</span></button>
       </form>
     </main> : <main className="site-shell results-layout" id="selection" tabIndex={-1}>
-      <button className="button-link back-link" type="button" onClick={editProfile}>← Modifier mon profil</button>
+      <button className="button-link back-link" type="button" onClick={() => editProfile()}>← Modifier mon profil</button>
       <div className="results-heading"><h1>Votre sélection</h1><p>{disciplines[result.discipline]}{result.budget_minor != null && <> · Budget {euros(result.budget_minor)}</>}{result.target_length_cm != null && <> · Longueur indicative {result.target_length_cm.toLocaleString("fr-FR")} cm</>}</p></div>
-      {result.message && <p className="selection-note">{result.message}</p>}
       {error && <p role="alert" className="form-error">{error}</p>}
+      {result.recommendations.length === 0 ? <div className="selection-fallback">
+        <p>{result.message || "Aucune offre vérifiée pour ce profil."}</p>
+        <div className="selection-fallback-actions">
+          {result.mode === "duo" && <button className="button" disabled={isSubmitting} type="button" onClick={() => submit(undefined, "ski_only")}>
+            {isSubmitting ? "Sélection en cours…" : board ? "Voir les planches seules" : "Voir les skis seuls"} <span aria-hidden="true">→</span>
+          </button>}
+          <button className="button button-outline" disabled={isSubmitting} type="button" onClick={() => editProfile("budget-cible")}>Ajuster le budget</button>
+        </div>
+      </div> : result.message && <p className="selection-note">{result.message}</p>}
       {result.recommendations.length > 0 && <section className="offers-section" aria-labelledby="offers-title">
         <div className="result-section-heading"><h2 id="offers-title">Offres vérifiées</h2><p>Hors livraison, montage et chaussures</p></div>
-        {result.recommendations.map((item) => <SetupCard key={item.id} item={item} discipline={result.discipline} saved={saved.includes(item.id)} onSave={() => save(item.id)} />)}
+        {result.recommendations.map((item) => <SetupCard key={item.id} item={item} discipline={result.discipline} budgetMinor={result.budget_minor} saved={saved.includes(item.id)} onSave={() => save(item.id)} />)}
       </section>}
       {result.technical_options.length > 0 && <section className="technical-section" aria-labelledby="technical-title">
         <div className="result-section-heading"><h2 id="technical-title">Modèles à comparer</h2><p>Selon les caractéristiques fabricant</p></div>
-        {result.technical_options.map((item) => <SetupCard key={item.id} item={item} discipline={result.discipline} saved={saved.includes(item.id)} onSave={() => save(item.id)} />)}
+        {result.technical_options.map((item) => <SetupCard key={item.id} item={item} discipline={result.discipline} budgetMinor={result.budget_minor} saved={saved.includes(item.id)} onSave={() => save(item.id)} />)}
       </section>}
-      {result.mode === "duo" && result.recommendations.length === 0 && <button className="button button-outline" disabled={isSubmitting} type="button" onClick={() => submit(undefined, "ski_only")}>{isSubmitting ? "Sélection en cours…" : board ? "Voir les planches seules" : "Voir les skis seuls"} →</button>}
       {profile.boots && <section className="boot-section" aria-labelledby="boots-title"><div className="result-section-heading"><h2 id="boots-title">{board ? "Boots" : "Chaussures"} à essayer</h2><p>Hors budget de la sélection</p></div>
         {result.boot_suggestions.length > 0 ? <div className="boot-grid">{result.boot_suggestions.map((boot) => <Link className="boot-card" key={boot.catalogue_url} href={boot.catalogue_url}><span className="product-brand">{boot.brand}</span><strong>{boot.name} ↗</strong><span>{boot.reason}</span></Link>)}</div> : <p>Aucun modèle documenté pour ce profil. Faites mesurer vos pieds et vérifier la compatibilité en magasin.</p>}
         {result.boot_suggestions.length > 0 && <p className="boot-note">Essayez les modèles pour vérifier le maintien du talon, le volume et la compatibilité avec vos fixations.</p>}
