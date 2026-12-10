@@ -7,6 +7,8 @@ from service.test_recommendations import PROFILE
 from fastapi.testclient import TestClient
 from service.api import app
 
+from unittest.mock import patch
+
 class ApiTests(unittest.TestCase):
 
     def setUp(self):
@@ -17,6 +19,56 @@ class ApiTests(unittest.TestCase):
         response = self.client.get("/health")
         self.assertEqual(response.status_code, 200)
 
+    def test_feedback_invalid_token(self):
+        response = self.client.post(
+            "/feedback",
+            json={
+                "token": "a" * 60,
+                "rating": 1,
+                "consent": True
+            }
+        )
+        self.assertEqual(response.status_code, 400)
+
+    def test_feedback_without_consent(self):
+        response = self.client.post(
+            "/feedback",
+            json={
+                "token": "a" * 60,
+                "rating": 1,
+                "consent": False
+            }
+        )
+        self.assertEqual(response.status_code, 422)
+
+    def test_feedback_invalid_rating(self):
+        response = self.client.post(
+            "/feedback",
+            json={
+                "token": "a" * 60,
+                "rating": 2,
+                "consent": True
+            }
+        )
+
+        self.assertEqual(response.status_code, 422)
+
+    def test_feedback_success(self):
+        with patch(
+            "service.api.learner.feedback",
+            return_value={"active": False}
+        ):
+            response = self.client.post(
+                "/feedback",
+                json={
+                    "token": "a" * 60,
+                    "rating": 1,
+                    "consent": True
+                }
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()["saved"])
 
 class ProfileTests(unittest.TestCase):
 
