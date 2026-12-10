@@ -358,6 +358,27 @@ class LearningTests(unittest.TestCase):
                 self.assertEqual(result['metrics']['validation_groups'], 10)
                 self.assertEqual(PreferenceLearner(directory).active, predictable)
 
+    # vérifie que la liste des recommendations n'est pas vide
+    # et que le prix du premier équipement recommandé est bien de 580 €
+    def test_exact_budget_is_accepted(self):
+        result = self.run_engine(
+            profile=dict(PROFILE, budget=580)
+        )
+
+        self.assertTrue(result['recommendations'])
+
+        self.assertEqual(
+            result['recommendations'][0]['total_price_minor'],
+            58000
+        )
+
+    #test de valeur limite:
+    def test_budget_one_euro_below_price(self):
+        result = self.run_engine(
+            profile=dict(PROFILE, budget=579)
+        )
+
+        self.assertEqual(result['recommendations'], [])
 
 if __name__ == '__main__':
     unittest.main()
